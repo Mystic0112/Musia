@@ -1,0 +1,590 @@
+// Cabecalho de faixa no editor: tira de cor, nome editavel (duplo clique), menu Renomear/Apagar,
+// botoes Solo/Mudo, tipo, volume e pan interativos, resumo de efeitos e medidor vertical.
+
+import { Api, Track } from "../../api.slint";
+import { Tema } from "../tema.slint";
+import { IconeSetaBaixo } from "../icones.slint";
+import { MedidorVertical } from "medidor.slint";
+
+export component CabecalhoFaixa inherits Rectangle {
+    in property <Track> faixa;
+    in property <float> nivel: 0.0;
+    in property <bool> selecionada: false;
+    in property <bool> editando-nome: false;
+
+    callback selecionar();
+    callback iniciar-renomear();
+    callback terminar-renomear();
+    callback abrir-efeito(int, int); // faixa-id, slot
+    callback focar-editor();
+
+    property <string> rascunho-nome: "";
+    property <bool> arrastando-vol: false;
+    property <float> vol-inicial: 0.0;
+    property <length> vol-x-inicial: 0px;
+    property <bool> arrastando-pan: false;
+    property <float> pan-inicial: 0.0;
+    property <length> pan-x-inicial: 0px;
+
+    changed editando-nome => {
+        if (root.editando-nome) {
+            root.rascunho-nome = root.faixa.name;
+            campo-nome.focus();
+        }
+    }
+
+    function aplicar-nome() {
+        if (root.rascunho-nome != "" && root.rascunho-nome != root.faixa.name) {
+            Api.rename-track(root.faixa.id, root.rascunho-nome);
+        }
+        root.terminar-renomear();
+    }
+
+    function confirmar-nome() {
+        root.aplicar-nome();
+        root.focar-editor();
+    }
+
+    function cancelar-nome() {
+        root.terminar-renomear();
+        root.focar-editor();
+    }
+
+    width: Tema.largura-cabecalho-faixa;
+    height: Tema.altura-faixa;
+    background: root.selecionada ? Tema.cabecalho-selecionado : Tema.superficie;
+
+    // Popup de opcoes da faixa (Renomear e Apagar faixa)
+    popup-faixa := PopupWindow {
+        x: 10px;
+        y: 22px;
+        width: 148px;
+
+        Rectangle {
+            border-radius: Tema.raio-sm;
+            background: Tema.superficie;
+            border-width: 1px;
+            border-color: Tema.borda-clara;
+
+            VerticalLayout {
+                padding: 4px;
+                spacing: 2px;
+
+                Rectangle {
+                    height: 26px;
+                    border-radius: 3px;
+                    background: t-ren.has-hover ? Tema.superficie-hover : transparent;
+                    accessible-role: button;
+                    accessible-label: "Renomear faixa " + root.faixa.name;
+
+                    t-ren := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            popup-faixa.close();
+                            root.iniciar-renomear();
+                        }
+                    }
+
+                    Text {
+                        x: 8px;
+                        width: parent.width - 16px;
+                        height: parent.height;
+                        text: "Renomear";
+                        color: Tema.texto-primario;
+                        font-size: Tema.fonte-sm;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Rectangle {
+                    height: 26px;
+                    border-radius: 3px;
+                    background: t-del.has-hover ? Tema.erro-fundo : transparent;
+                    accessible-role: button;
+                    accessible-label: "Apagar faixa " + root.faixa.name;
+
+                    t-del := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            popup-faixa.close();
+                            Api.delete-track(root.faixa.id);
+                            root.focar-editor();
+                        }
+                    }
+
+                    Text {
+                        x: 8px;
+                        width: parent.width - 16px;
+                        height: parent.height;
+                        text: "Apagar faixa";
+                        color: Tema.erro-texto;
+                        font-size: Tema.fonte-sm;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+
+    // Clique no fundo do cabecalho seleciona a faixa
+    TouchArea {
+        clicked => {
+            root.selecionar();
+            root.focar-editor();
+        }
+    }
+
+    // Tira de cor a esquerda
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 6px;
+        height: parent.height - 1px;
+        background: root.faixa.mute ? Tema.texto-desabilitado : root.faixa.color;
+    }
+
+    // Conteudo central do cabecalho
+    VerticalLayout {
+        x: 10px;
+        y: 3px;
+        width: parent.width - 26px;
+        height: parent.height - 7px;
+        spacing: 3px;
+
+        // Linha 1: Placa de nome + botao menu da faixa
+        HorizontalLayout {
+            height: 19px;
+            spacing: 3px;
+
+            placa := Rectangle {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                border-radius: 2px;
+                background: root.editando-nome
+                    ? Tema.contador-fundo
+                    : (root.selecionada ? Tema.placa-nome-sel : Tema.placa-nome);
+                border-width: root.editando-nome ? 1px : 0px;
+                border-color: Tema.foco-borda;
+
+                accessible-role: button;
+                accessible-label: "Faixa " + root.faixa.name + ". Duplo clique para renomear.";
+
+                TouchArea {
+                    enabled: !root.editando-nome;
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.selecionar();
+                        root.focar-editor();
+                    }
+                    double-clicked => {
+                        root.selecionar();
+                        root.iniciar-renomear();
+                    }
+                }
+
+                if !root.editando-nome : Text {
+                    x: 5px;
+                    y: 0px;
+                    width: parent.width - 10px;
+                    height: parent.height;
+                    text: root.faixa.name;
+                    color: Tema.texto-escuro;
+                    font-size: 11px;
+                    font-weight: Tema.peso-semibold;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                FocusScope {
+                    x: 4px;
+                    y: 0px;
+                    width: parent.width - 8px;
+                    height: parent.height;
+                    visible: root.editando-nome;
+
+                    capture-key-pressed(event) => {
+                        if (event.text == Key.Escape) {
+                            root.cancelar-nome();
+                            return accept;
+                        }
+                        return reject;
+                    }
+
+                    campo-nome := TextInput {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height;
+                        text <=> root.rascunho-nome;
+                        color: Tema.texto-primario;
+                        font-size: 11px;
+                        vertical-alignment: center;
+                        single-line: true;
+                        selection-background-color: Tema.acento;
+                        selection-foreground-color: Tema.texto-sobre-acento;
+                        accessible-label: "Novo nome da faixa";
+                        accepted => { root.confirmar-nome(); }
+                        changed has-focus => {
+                            if (!self.has-focus && root.editando-nome) {
+                                root.aplicar-nome();
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Botao de menu da faixa (Renomear / Apagar)
+            btn-menu := Rectangle {
+                width: 18px;
+                height: 19px;
+                border-radius: 2px;
+                background: t-menu.has-hover ? Tema.superficie-ativa : Tema.superficie-hover;
+                border-width: foco-menu.has-focus ? 1px : 1px;
+                border-color: foco-menu.has-focus ? Tema.foco-borda : Tema.divisor;
+
+                accessible-role: button;
+                accessible-label: "Opções da faixa " + root.faixa.name;
+                accessible-action-default => {
+                    root.selecionar();
+                    popup-faixa.show();
+                }
+
+                foco-menu := FocusScope {
+                    key-pressed(event) => {
+                        if (event.text == Key.Return || event.text == Key.Space || event.text == " ") {
+                            root.selecionar();
+                            popup-faixa.show();
+                            return accept;
+                        }
+                        return reject;
+                    }
+                }
+
+                t-menu := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.selecionar();
+                        popup-faixa.show();
+                    }
+                }
+
+                HorizontalLayout {
+                    alignment: center;
+                    VerticalLayout {
+                        alignment: center;
+                        IconeSetaBaixo { cor: Tema.texto-primario; tamanho: 10px; }
+                    }
+                }
+            }
+        }
+
+        // Linha 2: Solo, Mudo e Tipo da faixa
+        HorizontalLayout {
+            height: 18px;
+            spacing: 4px;
+
+            // Botao Solo
+            Rectangle {
+                width: 38px;
+                height: 18px;
+                border-radius: 2px;
+                background: root.faixa.solo
+                    ? Tema.solo-fundo
+                    : (t-solo.has-hover ? Tema.superficie-ativa : Tema.superficie-hover);
+                border-width: 1px;
+                border-color: foco-solo.has-focus ? Tema.foco-borda : Tema.divisor;
+
+                accessible-role: checkbox;
+                accessible-label: "Solo " + root.faixa.name;
+                accessible-checked: root.faixa.solo;
+                accessible-action-default => { Api.toggle-solo(root.faixa.id); }
+
+                foco-solo := FocusScope {
+                    key-pressed(event) => {
+                        if (event.text == Key.Return || event.text == Key.Space || event.text == " ") {
+                            Api.toggle-solo(root.faixa.id);
+                            return accept;
+                        }
+                        return reject;
+                    }
+                }
+
+                t-solo := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.selecionar();
+                        Api.toggle-solo(root.faixa.id);
+                        root.focar-editor();
+                    }
+                }
+
+                Text {
+                    text: "Solo";
+                    color: root.faixa.solo ? Tema.solo-texto : Tema.texto-primario;
+                    font-size: 10px;
+                    font-weight: Tema.peso-semibold;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            // Botao Mudo
+            Rectangle {
+                width: 42px;
+                height: 18px;
+                border-radius: 2px;
+                background: root.faixa.mute
+                    ? Tema.mudo-fundo
+                    : (t-mudo.has-hover ? Tema.superficie-ativa : Tema.superficie-hover);
+                border-width: 1px;
+                border-color: foco-mudo.has-focus ? Tema.foco-borda : Tema.divisor;
+
+                accessible-role: checkbox;
+                accessible-label: "Mudo " + root.faixa.name;
+                accessible-checked: root.faixa.mute;
+                accessible-action-default => { Api.toggle-mute(root.faixa.id); }
+
+                foco-mudo := FocusScope {
+                    key-pressed(event) => {
+                        if (event.text == Key.Return || event.text == Key.Space || event.text == " ") {
+                            Api.toggle-mute(root.faixa.id);
+                            return accept;
+                        }
+                        return reject;
+                    }
+                }
+
+                t-mudo := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.selecionar();
+                        Api.toggle-mute(root.faixa.id);
+                        root.focar-editor();
+                    }
+                }
+
+                Text {
+                    text: "Mudo";
+                    color: root.faixa.mute ? Tema.mudo-texto : Tema.texto-primario;
+                    font-size: 10px;
+                    font-weight: Tema.peso-semibold;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            // Tipo da faixa
+            Text {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                text: root.faixa.kind-label;
+                color: Tema.texto-secundario;
+                font-size: 10px;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+
+        // Linha 3: Volume e Pan (arrastar horizontal para ajustar)
+        HorizontalLayout {
+            height: 17px;
+            spacing: 4px;
+
+            // Volume
+            Rectangle {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                border-radius: 2px;
+                background: t-vol.has-hover || root.arrastando-vol ? Tema.superficie-hover : Tema.slot-fundo;
+                border-width: 1px;
+                border-color: foco-vol.has-focus ? Tema.foco-borda : Tema.divisor;
+
+                accessible-role: slider;
+                accessible-label: "Volume de " + root.faixa.name;
+                accessible-value-minimum: -60.0;
+                accessible-value-maximum: 12.0;
+                accessible-value: root.faixa.volume-db;
+
+                foco-vol := FocusScope {
+                    key-pressed(event) => {
+                        if (event.text == Key.LeftArrow) {
+                            Api.set-volume(root.faixa.id, max(-60.0, root.faixa.volume-db - 1.5));
+                            return accept;
+                        }
+                        if (event.text == Key.RightArrow) {
+                            Api.set-volume(root.faixa.id, min(12.0, root.faixa.volume-db + 1.5));
+                            return accept;
+                        }
+                        return reject;
+                    }
+                }
+
+                t-vol := TouchArea {
+                    mouse-cursor: ew-resize;
+                    pointer-event(event) => {
+                        if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                            root.selecionar();
+                            root.arrastando-vol = true;
+                            root.vol-inicial = root.faixa.volume-db;
+                            root.vol-x-inicial = self.mouse-x;
+                        } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
+                            root.arrastando-vol = false;
+                            root.focar-editor();
+                        }
+                    }
+                    moved => {
+                        if (root.arrastando-vol && self.pressed) {
+                            Api.set-volume(
+                                root.faixa.id,
+                                max(-60.0, min(12.0, root.vol-inicial + ((self.mouse-x - root.vol-x-inicial) / 1px) * 0.4))
+                            );
+                        }
+                    }
+                    double-clicked => {
+                        Api.set-volume(root.faixa.id, 0.0);
+                    }
+                }
+
+                Text {
+                    x: 4px;
+                    width: parent.width - 8px;
+                    height: parent.height;
+                    text: "Vol \{Tema.formatar-db(root.faixa.volume-db)}";
+                    color: Tema.texto-primario;
+                    font-size: 10px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+
+            // Pan
+            Rectangle {
+                width: 72px;
+                border-radius: 2px;
+                background: t-pan.has-hover || root.arrastando-pan ? Tema.superficie-hover : Tema.slot-fundo;
+                border-width: 1px;
+                border-color: foco-pan.has-focus ? Tema.foco-borda : Tema.divisor;
+
+                accessible-role: slider;
+                accessible-label: "Balanço esquerda e direita de " + root.faixa.name;
+                accessible-value-minimum: -1.0;
+                accessible-value-maximum: 1.0;
+                accessible-value: root.faixa.pan;
+
+                foco-pan := FocusScope {
+                    key-pressed(event) => {
+                        if (event.text == Key.LeftArrow) {
+                            Api.set-pan(root.faixa.id, max(-1.0, root.faixa.pan - 0.1));
+                            return accept;
+                        }
+                        if (event.text == Key.RightArrow) {
+                            Api.set-pan(root.faixa.id, min(1.0, root.faixa.pan + 0.1));
+                            return accept;
+                        }
+                        return reject;
+                    }
+                }
+
+                t-pan := TouchArea {
+                    mouse-cursor: ew-resize;
+                    pointer-event(event) => {
+                        if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                            root.selecionar();
+                            root.arrastando-pan = true;
+                            root.pan-inicial = root.faixa.pan;
+                            root.pan-x-inicial = self.mouse-x;
+                        } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
+                            root.arrastando-pan = false;
+                            root.focar-editor();
+                        }
+                    }
+                    moved => {
+                        if (root.arrastando-pan && self.pressed) {
+                            Api.set-pan(
+                                root.faixa.id,
+                                max(-1.0, min(1.0, root.pan-inicial + ((self.mouse-x - root.pan-x-inicial) / 1px) * 0.015))
+                            );
+                        }
+                    }
+                    double-clicked => {
+                        Api.set-pan(root.faixa.id, 0.0);
+                    }
+                }
+
+                Text {
+                    x: 4px;
+                    width: parent.width - 8px;
+                    height: parent.height;
+                    text: Tema.formatar-pan(root.faixa.pan);
+                    color: Tema.texto-secundario;
+                    font-size: 10px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+        }
+
+        // Linha 4: Resumo dos efeitos (clicar abre o primeiro efeito se houver)
+        Rectangle {
+            height: 14px;
+            border-radius: 2px;
+            background: (root.faixa.effects.length > 0 && t-fx.has-hover) ? Tema.superficie-hover : transparent;
+
+            t-fx := TouchArea {
+                enabled: root.faixa.effects.length > 0;
+                mouse-cursor: root.faixa.effects.length > 0 ? pointer : default;
+                clicked => {
+                    root.selecionar();
+                    if (root.faixa.effects.length > 0) {
+                        root.abrir-efeito(root.faixa.id, root.faixa.effects[0].slot);
+                    }
+                }
+            }
+
+            Text {
+                x: 2px;
+                width: parent.width - 4px;
+                height: parent.height;
+                text: root.faixa.effects.length == 0
+                    ? (root.faixa.instrument != "" ? root.faixa.instrument : "Sem efeitos")
+                    : root.faixa.effects.length == 1
+                        ? root.faixa.effects[0].name
+                        : "\{root.faixa.effects[0].name} · +\{root.faixa.effects.length - 1}";
+                color: root.faixa.effects.length > 0 ? Tema.texto-secundario : Tema.texto-apagado;
+                font-size: 10px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+
+    // Medidor vertical da faixa a direita
+    MedidorVertical {
+        x: parent.width - 13px;
+        y: 3px;
+        width: 10px;
+        height: parent.height - 7px;
+        nivel: root.nivel;
+        dica-acessivel: "Nível de áudio de " + root.faixa.name;
+    }
+
+    // Divisor vertical direito
+    Rectangle {
+        x: parent.width - 1px;
+        y: 0px;
+        width: 1px;
+        height: parent.height;
+        background: Tema.divisor;
+    }
+
+    // Divisor inferior
+    Rectangle {
+        x: 0px;
+        y: parent.height - 1px;
+        width: parent.width;
+        height: 1px;
+        background: Tema.divisor;
+    }
+}

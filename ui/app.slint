@@ -1,0 +1,129 @@
+// Janela principal do Musia: sidebar de acoes, editor no meio, chat a direita
+// e TelaConfiguracoes sobrepondo a area a direita da sidebar quando Api.settings-open.
+
+import { Api } from "api.slint";
+import { Tema } from "componentes/tema.slint";
+import { SidebarAcoes } from "componentes/sidebar_acoes.slint";
+import { EditorMusica } from "componentes/editor.slint";
+import { SidebarChat } from "componentes/chat.slint";
+import { TelaConfiguracoes } from "componentes/configuracoes.slint";
+
+export { Api }
+
+export component AppWindow inherits Window {
+    title: Api.dirty ? "\{Api.song-name} * — Musia" : "\{Api.song-name} — Musia";
+    background: Tema.fundo-base;
+    min-width: 1024px;
+    min-height: 640px;
+    preferred-width: 1360px;
+    preferred-height: 820px;
+    forward-focus: foco-raiz;
+
+    property <bool> algum-campo-focado:
+        chat.campo-focado || editor.campo-focado || (Api.settings-open && config.campo-focado);
+
+    foco-raiz := FocusScope {
+        width: 100%;
+        height: 100%;
+
+        capture-key-pressed(event) => {
+            if (event.modifiers.control && (event.text == "s" || event.text == "S")) {
+                if (!Api.busy) {
+                    Api.save-song();
+                }
+                return accept;
+            }
+            return reject;
+        }
+
+        key-pressed(event) => {
+            if (root.algum-campo-focado || Api.settings-open) {
+                return reject;
+            }
+            if (!event.modifiers.control && !event.modifiers.alt && (event.text == Key.Space || event.text == " ")) {
+                if (!Api.busy) {
+                    Api.toggle-play();
+                }
+                return accept;
+            }
+            if (event.modifiers.control && !event.modifiers.shift && (event.text == "z" || event.text == "Z")) {
+                if (!Api.busy && Api.can-undo) {
+                    Api.undo();
+                }
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "y" || event.text == "Y" || (event.modifiers.shift && (event.text == "z" || event.text == "Z")))) {
+                if (!Api.busy && Api.can-redo) {
+                    Api.redo();
+                }
+                return accept;
+            }
+            if (!event.modifiers.control && !event.modifiers.alt && (event.text == Key.Delete || event.text == Key.Backspace)) {
+                if (Api.selected-clip >= 0) {
+                    Api.delete-clip(Api.selected-clip);
+                    return accept;
+                }
+            }
+            if (event.modifiers.control && !event.modifiers.alt && (event.text == "d" || event.text == "D")) {
+                if (Api.selected-clip >= 0) {
+                    Api.duplicate-clip(Api.selected-clip);
+                    return accept;
+                }
+            }
+            if (!event.modifiers.control && !event.modifiers.alt && (event.text == "s" || event.text == "S")) {
+                if (Api.selected-clip >= 0) {
+                    Api.split-clip(Api.selected-clip, Api.position);
+                    return accept;
+                }
+            }
+            return reject;
+        }
+
+        HorizontalLayout {
+            spacing: 0px;
+
+            SidebarAcoes {}
+
+            Rectangle {
+                width: 1px;
+                background: Tema.divisor;
+            }
+
+            // Area a direita da sidebar: editor + chat, com TelaConfiguracoes por cima quando aberta
+            Rectangle {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                background: Tema.fundo-base;
+
+                HorizontalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
+                    height: parent.height;
+                    spacing: 0px;
+
+                    editor := EditorMusica {
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                        focar-editor => { foco-raiz.focus(); }
+                    }
+
+                    Rectangle {
+                        width: 1px;
+                        background: Tema.divisor;
+                    }
+
+                    chat := SidebarChat {}
+                }
+
+                config := TelaConfiguracoes {
+                    visible: Api.settings-open;
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
+                    height: parent.height;
+                }
+            }
+        }
+    }
+}

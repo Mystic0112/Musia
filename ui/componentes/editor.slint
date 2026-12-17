@@ -1,0 +1,583 @@
+// Area central do Musia: barra superior em grupos, reguas alinhadas, faixas com cabecalhos fixos,
+// edicao de trechos com previa, vista Mixer, janela flutuante de efeito, estado vazio e rodape.
+
+import { ScrollView } from "std-widgets.slint";
+import { Api } from "../api.slint";
+import { Tema } from "tema.slint";
+import { BotaoBarra } from "controles.slint";
+import { BarraTopoEditor } from "editor/barra_topo.slint";
+import { ReguasEditor } from "editor/reguas.slint";
+import { CabecalhoFaixa } from "editor/cabecalho_faixa.slint";
+import { TrilhaFaixa } from "editor/trilha_faixa.slint";
+import { VistaMixer } from "editor/mixer.slint";
+import { JanelaEfeito } from "editor/janela_efeito.slint";
+import { EstadoVazioEditor } from "editor/estado_vazio.slint";
+
+export component EditorMusica inherits Rectangle {
+    out property <bool> campo-focado: barra-topo.campo-focado || root.renomeando-faixa-id >= 0;
+    callback focar-editor();
+
+    // Estado local da vista
+    property <bool> modo-mixer: false;
+    property <bool> ferramenta-cortar: false;
+    property <float> px-por-segundo: 40.0;
+    property <bool> zoom-manual: false; // depois que a pessoa mexe no zoom, para de ajustar sozinho
+    property <int> renomeando-faixa-id: -1;
+
+    // Se a faixa sumir durante a renomeacao, ninguem mais encerraria a edicao
+    property <int> total-faixas: Api.tracks.length;
+    changed total-faixas => { root.renomeando-faixa-id = -1; }
+
+    // Estado da previa de arraste/aparo de trecho (so aplica callback ao soltar)
+    property <int> arrastando-clip-id: -1;
+    property <int> arraste-modo: 0; // 0 = nenhum, 1 = mover, 2 = aparar inicio, 3 = aparar fim
+    property <int> arraste-origem-faixa-idx: 0;
+    property <int> arraste-destino-faixa-idx: 0;
+    property <float> arraste-inicio-orig: 0.0;
+    property <float> arraste-fim-orig: 0.0;
+    property <float> arraste-preview-inicio: 0.0;
+    property <float> arraste-preview-fim: 0.0;
+    property <string> arraste-preview-nome: "";
+    property <color> arraste-preview-cor: Tema.acento;
+    property <string> arraste-preview-drawing: "";
+
+    // Dimensoes calculadas da linha do tempo
+    property <float> duracao-base: max(16.0, Api.duration + 4.0);
+    property <length> largura-conteudo: max(
+        max(400px, grade-scroll.visible-width),
+        root.duracao-base * root.px-por-segundo * 1px
+    );
+    property <length> altura-faixas: max(
+        grade-scroll.visible-height,
+        Api.tracks.length * Tema.altura-faixa
+    );
+
+    // Densidade de compassos ajustada ao zoom
+    property <float> px-por-compasso: (60.0 / max(20.0, Api.bpm)) * max(1, Api.beats-per-bar) * root.px-por-segundo;
+    property <int> passo-compasso:
+        root.px-por-compasso >= 48.0 ? 1 :
+        root.px-por-compasso * 2.0 >= 48.0 ? 2 :
+        root.px-por-compasso * 4.0 >= 48.0 ? 4 :
+        root.px-por-compasso * 8.0 >= 48.0 ? 8 : 16;
+
+    // Observadores para ajuste inicial a tela e acompanhamento do cursor
+    property <length> largura-visivel-obs: grade-scroll.visible-width;
+    property <float> duracao-obs: Api.duration;
+    property <float> cursor-obs: Api.position;
+
+    function ajustar-a-tela() {
+        if (grade-scroll.visible-width > 40px) {
+            root.px-por-segundo = max(
+                0.5,
+                min(220.0, ((grade-scroll.visible-width / 1px) - 24.0) / max(4.0, Api.duration > 0.5 ? Api.duration : 16.0))
+            );
+            grade-scroll.content-x = 0px;
+            root.zoom-manual = false;
+        }
+    }
+
+    function zoom-mais() {
+        root.zoom-manual = true;
+        root.px-por-segundo = min(320.0, root.px-por-segundo * 1.35);
+    }
+
+    function zoom-menos() {
+        root.zoom-manual = true;
+        root.px-por-segundo = max(0.5, root.px-por-segundo / 1.35);
+    }
+
+    function abrir-efeito-faixa(fid: int, slot: int) {
+        Api.open-effect(fid, slot);
+    }
+
+    changed largura-visivel-obs => {
+        if (!root.zoom-manual && grade-scroll.visible-width > 80px) {
+            root.ajustar-a-tela();
+        }
+    }
+
+    changed duracao-obs => {
+        if (Api.duration > 0.5 && !root.zoom-manual && grade-scroll.visible-width > 80px) {
+            root.ajustar-a-tela();
+        }
+    }
+
+    changed cursor-obs => {
+        if (Api.playing && !root.modo-mixer && grade-scroll.visible-width > 40px) {
+            if (Api.position * root.px-por-segundo * 1px > -grade-scroll.content-x + grade-scroll.visible-width - 48px
+                || Api.position * root.px-por-segundo * 1px < -grade-scroll.content-x) {
+                grade-scroll.content-x = -max(
+                    0px,
+                    min(
+                        max(0px, root.largura-conteudo - grade-scroll.visible-width),
+                        Api.position * root.px-por-segundo * 1px - grade-scroll.visible-width * 0.25
+                    )
+                );
+            }
+        }
+    }
+
+    background: Tema.fundo-base;
+
+    // Popup de instrumentos disponiveis (usado pelo rodape e pelo estado vazio)
+    popup-instrumentos := PopupWindow {
+        x: 136px;
+        y: max(80px, root.height - 230px);
+        width: 196px;
+
+        Rectangle {
+            border-radius: Tema.raio-sm;
+            background: Tema.superficie;
+            border-width: 1px;
+            border-color: Tema.borda-clara;
+
+            VerticalLayout {
+                padding: 4px;
+                spacing: 2px;
+
+                Text {
+                    text: "Escolha um instrumento";
+                    color: Tema.texto-secundario;
+                    font-size: 10px;
+                    font-weight: Tema.peso-semibold;
+                    horizontal-alignment: center;
+                }
+
+                for nome-inst[idx] in Api.available-instruments : Rectangle {
+                    height: 26px;
+                    border-radius: 3px;
+                    background: ti.has-hover ? Tema.superficie-hover : transparent;
+                    accessible-role: button;
+                    accessible-label: "Adicionar instrumento " + nome-inst;
+
+                    ti := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            popup-instrumentos.close();
+                            Api.add-instrument-track(idx);
+                            root.focar-editor();
+                        }
+                    }
+
+                    Text {
+                        x: 8px;
+                        width: parent.width - 16px;
+                        height: parent.height;
+                        text: nome-inst;
+                        color: Tema.texto-primario;
+                        font-size: Tema.fonte-sm;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+    }
+
+    VerticalLayout {
+        spacing: 0px;
+
+        // 1. Barra superior em grupos de fundo escuro
+        barra-topo := BarraTopoEditor {
+            modo-mixer <=> root.modo-mixer;
+            ferramenta-cortar <=> root.ferramenta-cortar;
+            zoom-menos => { root.zoom-menos(); }
+            zoom-mais => { root.zoom-mais(); }
+            ajustar-tela => { root.ajustar-a-tela(); }
+            focar-editor => { root.focar-editor(); }
+        }
+
+        // Area principal (Editor ou Mixer) + Janela de Efeito flutuante por cima
+        area-principal := Rectangle {
+            vertical-stretch: 1;
+            min-height: 0px;
+            background: Tema.fundo-base;
+            clip: true;
+
+            // --- VISTA EDITOR ---
+            VerticalLayout {
+                visible: !root.modo-mixer;
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                spacing: 0px;
+
+                // 2. Reguas fixas no topo (sempre visiveis, mesmo no estado vazio)
+                ReguasEditor {
+                    px-por-segundo: root.px-por-segundo;
+                    scroll-x: max(0px, -grade-scroll.content-x);
+                    largura-conteudo: root.largura-conteudo;
+                    duracao-total: root.duracao-base;
+                    passo-compasso: root.passo-compasso;
+                    focar-editor => { root.focar-editor(); }
+                }
+
+                // 3. Conteudo do editor: estado vazio ou grade de faixas
+                Rectangle {
+                    vertical-stretch: 1;
+                    min-height: 0px;
+                    background: Tema.playlist-fundo;
+                    clip: true;
+
+                    // Estado vazio (sem faixas)
+                    if Api.tracks.length == 0 : EstadoVazioEditor {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height;
+                        focar-editor => { root.focar-editor(); }
+                        abrir-instrumentos => { popup-instrumentos.show(); }
+                    }
+
+                    // Grade de faixas (cabecalhos fixos a esquerda + trilhas rolaveis)
+                    HorizontalLayout {
+                        visible: Api.tracks.length > 0;
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height;
+                        spacing: 0px;
+
+                        // Coluna de cabecalhos fixa na horizontal, sincronizada no scroll vertical
+                        Rectangle {
+                            width: Tema.largura-cabecalho-faixa;
+                            background: Tema.fundo-sidebar;
+                            clip: true;
+
+                            VerticalLayout {
+                                x: 0px;
+                                y: grade-scroll.content-y;
+                                width: parent.width;
+                                height: root.altura-faixas;
+                                spacing: 0px;
+                                alignment: start;
+
+                                for faixa[idx] in Api.tracks : CabecalhoFaixa {
+                                    faixa: faixa;
+                                    nivel: idx < Api.track-levels.length ? Api.track-levels[idx] : 0.0;
+                                    selecionada: faixa.id == Api.selected-track;
+                                    editando-nome: faixa.id == root.renomeando-faixa-id;
+
+                                    selecionar => { Api.select-track(faixa.id); }
+                                    iniciar-renomear => { root.renomeando-faixa-id = faixa.id; }
+                                    terminar-renomear => { root.renomeando-faixa-id = -1; }
+                                    abrir-efeito(fid, slot) => { root.abrir-efeito-faixa(fid, slot); }
+                                    focar-editor => { root.focar-editor(); }
+                                }
+                            }
+                        }
+
+                        // Area rolavel horizontal e vertical das trilhas
+                        grade-scroll := ScrollView {
+                            horizontal-stretch: 1;
+                            min-width: 0px;
+                            content-width: root.largura-conteudo;
+                            content-height: root.altura-faixas;
+
+                            // Captura Ctrl+roda para zoom sem bloquear cliques nos trechos
+                            TouchArea {
+                                x: 0px;
+                                y: 0px;
+                                width: root.largura-conteudo;
+                                height: root.altura-faixas;
+
+                                scroll-event(event) => {
+                                    if (event.modifiers.control) {
+                                        if (event.delta-y > 0px) {
+                                            root.zoom-mais();
+                                        } else if (event.delta-y < 0px) {
+                                            root.zoom-menos();
+                                        }
+                                        return accept;
+                                    }
+                                    return reject;
+                                }
+
+                                // Lista vertical de trilhas
+                                VerticalLayout {
+                                    x: 0px;
+                                    y: 0px;
+                                    width: parent.width;
+                                    height: parent.height;
+                                    spacing: 0px;
+                                    alignment: start;
+
+                                    for faixa[idx] in Api.tracks : TrilhaFaixa {
+                                        width: parent.width;
+                                        faixa: faixa;
+                                        faixa-idx: idx;
+                                        selecionada: faixa.id == Api.selected-track;
+                                        px-por-segundo: root.px-por-segundo;
+                                        passo-compasso: root.passo-compasso;
+                                        ferramenta-cortar: root.ferramenta-cortar;
+                                        arrastando-clip-id: root.arrastando-clip-id;
+
+                                        focar-editor => { root.focar-editor(); }
+
+                                        iniciar-mover(cid, fidx, ini, len, nome, cor, draw) => {
+                                            root.arrastando-clip-id = cid;
+                                            root.arraste-modo = 1;
+                                            root.arraste-origem-faixa-idx = fidx;
+                                            root.arraste-destino-faixa-idx = fidx;
+                                            root.arraste-inicio-orig = ini;
+                                            root.arraste-fim-orig = ini + len;
+                                            root.arraste-preview-inicio = ini;
+                                            root.arraste-preview-fim = ini + len;
+                                            root.arraste-preview-nome = nome;
+                                            root.arraste-preview-cor = cor;
+                                            root.arraste-preview-drawing = draw;
+                                        }
+
+                                        atualizar-mover(novo-ini, dest-idx) => {
+                                            if (root.arraste-modo == 1) {
+                                                root.arraste-preview-inicio = max(0.0, novo-ini);
+                                                root.arraste-preview-fim = root.arraste-preview-inicio + (root.arraste-fim-orig - root.arraste-inicio-orig);
+                                                root.arraste-destino-faixa-idx = max(0, min(Api.tracks.length - 1, dest-idx));
+                                            }
+                                        }
+
+                                        finalizar-mover => {
+                                            if (root.arraste-modo == 1 && root.arrastando-clip-id >= 0) {
+                                                if (abs(root.arraste-preview-inicio - root.arraste-inicio-orig) > 0.005
+                                                    || root.arraste-destino-faixa-idx != root.arraste-origem-faixa-idx) {
+                                                    if (root.arraste-destino-faixa-idx >= 0 && root.arraste-destino-faixa-idx < Api.tracks.length) {
+                                                        Api.move-clip(
+                                                            root.arrastando-clip-id,
+                                                            root.arraste-preview-inicio,
+                                                            Api.tracks[root.arraste-destino-faixa-idx].id
+                                                        );
+                                                    }
+                                                }
+                                            }
+                                            root.arrastando-clip-id = -1;
+                                            root.arraste-modo = 0;
+                                        }
+
+                                        iniciar-aparo(cid, fidx, esq, ini, fim, nome, cor, draw) => {
+                                            root.arrastando-clip-id = cid;
+                                            root.arraste-modo = esq ? 2 : 3;
+                                            root.arraste-origem-faixa-idx = fidx;
+                                            root.arraste-destino-faixa-idx = fidx;
+                                            root.arraste-inicio-orig = ini;
+                                            root.arraste-fim-orig = fim;
+                                            root.arraste-preview-inicio = ini;
+                                            root.arraste-preview-fim = fim;
+                                            root.arraste-preview-nome = nome;
+                                            root.arraste-preview-cor = cor;
+                                            root.arraste-preview-drawing = draw;
+                                        }
+
+                                        atualizar-aparo(t) => {
+                                            if (root.arraste-modo == 2) {
+                                                root.arraste-preview-inicio = max(0.0, min(root.arraste-fim-orig - 0.1, t));
+                                            } else if (root.arraste-modo == 3) {
+                                                root.arraste-preview-fim = max(root.arraste-inicio-orig + 0.1, t);
+                                            }
+                                        }
+
+                                        finalizar-aparo => {
+                                            if ((root.arraste-modo == 2 || root.arraste-modo == 3) && root.arrastando-clip-id >= 0) {
+                                                if (abs(root.arraste-preview-inicio - root.arraste-inicio-orig) > 0.005
+                                                    || abs(root.arraste-preview-fim - root.arraste-fim-orig) > 0.005) {
+                                                    Api.trim-clip(
+                                                        root.arrastando-clip-id,
+                                                        root.arraste-preview-inicio,
+                                                        root.arraste-preview-fim
+                                                    );
+                                                }
+                                            }
+                                            root.arrastando-clip-id = -1;
+                                            root.arraste-modo = 0;
+                                        }
+
+                                        cortar-em(cid, t) => {
+                                            Api.split-clip(cid, t);
+                                        }
+                                    }
+                                }
+
+                                // Previa flutuante do trecho durante mover ou aparar (inclusive entre faixas)
+                                if root.arraste-modo > 0 : Rectangle {
+                                    x: root.arraste-preview-inicio * root.px-por-segundo * 1px;
+                                    y: root.arraste-destino-faixa-idx * Tema.altura-faixa + 2px;
+                                    width: max(8px, (root.arraste-preview-fim - root.arraste-preview-inicio) * root.px-por-segundo * 1px);
+                                    height: Tema.altura-faixa - 5px;
+                                    border-radius: 2px;
+                                    background: Tema.cor-corpo-clip(root.arraste-preview-cor, true, false);
+                                    border-width: 2px;
+                                    border-color: Tema.acento;
+                                    clip: true;
+
+                                    Rectangle {
+                                        x: 0px;
+                                        y: 0px;
+                                        width: parent.width;
+                                        height: 16px;
+                                        background: root.arraste-preview-cor;
+
+                                        Text {
+                                            x: 4px;
+                                            width: max(0px, parent.width - 8px);
+                                            height: parent.height;
+                                            text: root.arraste-preview-nome;
+                                            color: Tema.texto-escuro;
+                                            font-size: 10px;
+                                            font-weight: Tema.peso-semibold;
+                                            vertical-alignment: center;
+                                            overflow: elide;
+                                        }
+                                    }
+
+                                    if root.arraste-preview-drawing != "" : Path {
+                                        x: 0px;
+                                        y: 18px;
+                                        width: parent.width;
+                                        height: max(0px, parent.height - 20px);
+                                        viewbox-x: 0;
+                                        viewbox-y: 0;
+                                        viewbox-width: 1000;
+                                        viewbox-height: 100;
+                                        fill: Tema.cor-onda-clip(false);
+                                        commands: root.arraste-preview-drawing;
+                                    }
+                                }
+
+                                // Cursor vermelho por cima de todas as faixas
+                                Rectangle {
+                                    x: Api.position * root.px-por-segundo * 1px;
+                                    y: 0px;
+                                    width: 1.5px;
+                                    height: parent.height;
+                                    background: Tema.cursor;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 4. Rodape das faixas: "+ Faixa de audio" e "+ Instrumento"
+                Rectangle {
+                    height: 34px;
+                    background: Tema.fundo-sidebar;
+
+                    Rectangle {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: 1px;
+                        background: Tema.divisor;
+                    }
+
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        spacing: 6px;
+                        alignment: start;
+
+                        VerticalLayout {
+                            alignment: center;
+                            BotaoBarra {
+                                texto: "+ Faixa de áudio";
+                                dica-acessivel: "Adicionar nova faixa de áudio";
+                                enabled: !Api.busy;
+                                altura: 24px;
+                                clicked => {
+                                    Api.add-audio-track();
+                                    root.focar-editor();
+                                }
+                            }
+                        }
+
+                        if Api.available-instruments.length > 0 : VerticalLayout {
+                            alignment: center;
+                            BotaoBarra {
+                                texto: "+ Instrumento";
+                                dica-acessivel: "Adicionar nova faixa de instrumento";
+                                enabled: !Api.busy;
+                                altura: 24px;
+                                clicked => {
+                                    popup-instrumentos.show();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // --- VISTA MIXER ---
+            if root.modo-mixer : VistaMixer {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                abrir-efeito(fid, slot) => { root.abrir-efeito-faixa(fid, slot); }
+                focar-editor => { root.focar-editor(); }
+            }
+
+            // --- JANELA FLUTUANTE DO EFEITO ---
+            if Api.effect-open : JanelaEfeito {
+                largura-limite: area-principal.width;
+                altura-limite: area-principal.height;
+                pode-alternar: Api.effect-track >= 0 && Api.effect-slot >= 0;
+                alternar-ligado => {
+                    if (Api.effect-track >= 0 && Api.effect-slot >= 0) {
+                        Api.toggle-effect(Api.effect-track, Api.effect-slot);
+                    }
+                }
+                focar-editor => { root.focar-editor(); }
+            }
+        }
+
+        // 5. Rodape discreto do editor (nome da musica, status/busy e erro claramente visivel)
+        Rectangle {
+            height: 24px;
+            background: Api.status-is-error ? Tema.erro-fundo : Tema.grupo-toolbar;
+
+            Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: 1px;
+                background: Api.status-is-error ? Tema.erro-texto : Tema.divisor;
+            }
+
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 10px;
+                spacing: 12px;
+                alignment: space-between;
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+
+                    Text {
+                        text: Api.dirty ? "\{Api.song-name} * (não salva)" : Api.song-name;
+                        color: Tema.texto-secundario;
+                        font-size: 11px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+
+                    Text {
+                        text: Api.tracks.length == 1 ? "· 1 faixa" : "· \{Api.tracks.length} faixas";
+                        color: Tema.texto-apagado;
+                        font-size: 11px;
+                        vertical-alignment: center;
+                    }
+                }
+
+                if Api.status != "" || Api.busy : Text {
+                    text: Api.status != "" ? Api.status : "Processando...";
+                    color: Api.status-is-error ? Tema.erro-texto : Tema.texto-secundario;
+                    font-size: 11px;
+                    font-weight: Api.status-is-error ? Tema.peso-semibold : Tema.peso-regular;
+                    vertical-alignment: center;
+                    horizontal-alignment: right;
+                    overflow: elide;
+                }
+            }
+        }
+    }
+}

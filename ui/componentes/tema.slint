@@ -1,0 +1,222 @@
+// Tokens visuais do Musia com paleta escura de estudio.
+
+export global Tema {
+    // Superficies base (cinzas 30 / 37 / 44)
+    out property <color> fundo-base: #1e1e1e;
+    out property <color> fundo-sidebar: #252526;
+    out property <color> fundo-transporte: #1e1e1f;
+    out property <color> superficie: #2c2c2d;
+    out property <color> superficie-hover: #3a3a3c;
+    out property <color> superficie-ativa: #4e4e50;
+    out property <color> superficie-sutil: #242425;
+    out property <color> divisor: #0e0e0e;
+    out property <color> borda-clara: #404042;
+    out property <color> borda-grupo: #080808;
+    out property <color> grupo-toolbar: #181819;
+    out property <color> linha-grade: #343436;
+    out property <color> linha-compasso: #424246;
+
+    // Textos
+    out property <color> texto-primario: #d6d6d6;
+    out property <color> texto-secundario: #969698;
+    out property <color> texto-apagado: #78787c;
+    out property <color> texto-desabilitado: #545458;
+    out property <color> texto-escuro: #101010;
+
+    // Destaque azul (64, 132, 196)
+    out property <color> acento: #4084c4;
+    out property <color> acento-hover: #5296d6;
+    out property <color> acento-pressionado: #285c92;
+    out property <color> texto-sobre-acento: #f2f6fa;
+
+    // Foco teclado
+    out property <color> foco-borda: #64a6e6;
+
+    // Contador digital verde (104, 220, 120) sobre quase preto
+    out property <color> contador-fundo: #040404;
+    out property <color> contador-texto: #68dc78;
+    out property <color> contador-rotulo: #c8c8c8;
+    out property <color> contador-borda: #323232;
+    out property <color> contador-divisor: #282828;
+
+    // Modos e snap
+    out property <color> modo-ativo: #5cc46c;
+    out property <color> modo-ativo-texto: #0a1e0c;
+    out property <color> modo-inativo: #142416;
+    out property <color> modo-inativo-texto: #62c470;
+
+    // Cursor de reproducao vermelho
+    out property <color> cursor: #e83c32;
+
+    // Estados de faixa (Mudo laranja, Solo amarelo)
+    out property <color> mudo-fundo: #e89428;
+    out property <color> mudo-texto: #101010;
+    out property <color> solo-fundo: #dec434;
+    out property <color> solo-texto: #101010;
+
+    // Botoes de transporte
+    out property <color> play-ativo-fundo: #285a32;
+    out property <color> play-ativo-icone: #78ff8c;
+
+    // Reguas e linha do tempo
+    out property <color> regua-fundo: #282829;
+    out property <color> regua-texto: #b2b2b4;
+    out property <color> regua-marca: #606062;
+    out property <color> regua-partes: #2e2e30;
+    out property <color> marcador-cor: #e8c840;
+    out property <color> playlist-fundo: #242425;
+    out property <color> playlist-alt: #282829;
+    out property <color> cabecalho-selecionado: #343a42;
+    out property <color> placa-nome: #d0d0d0;
+    out property <color> placa-nome-sel: #e8e8e8;
+    out property <color> clip-contorno: #0a0a0a;
+    out property <color> loop-regiao: #4084c438;
+    out property <color> loop-regiao-ativa: #4084c458;
+
+    // Mixer
+    out property <color> canal-fundo: #2e2e30;
+    out property <color> canal-selecionado: #363a40;
+    out property <color> canal-secao: #242426;
+    out property <color> slot-fundo: #1c1c1d;
+    out property <color> slot-vazio: #272727;
+    out property <color> slot-ativo: #525254;
+    out property <color> slot-bypass: #3e5c8e;
+    out property <color> fader-trilho: #0c0c0c;
+    out property <color> fader-tampa: #4a4a4e;
+    out property <color> fader-tampa-borda: #161618;
+    out property <color> knob-fundo: #1a1a1c;
+    out property <color> knob-anel: #96969a;
+    out property <color> knob-ponteiro: #e6e6e6;
+
+    // Erro
+    out property <color> erro-fundo: #3a1d1f;
+    out property <color> erro-texto: #f49a9a;
+
+    // Medidores de nivel
+    out property <color> medidor-trilho: #080808;
+    out property <color> medidor-preenchimento: #3cc850;
+    out property <color> medidor-verde: #3cc850;
+    out property <color> medidor-verde-apagado: #102a14;
+    out property <color> medidor-amarelo: #e6d23c;
+    out property <color> medidor-amarelo-apagado: #2d2910;
+    out property <color> medidor-vermelho: #e63228;
+    out property <color> medidor-vermelho-apagado: #301010;
+
+    // Espacamentos
+    out property <length> esp-xxs: 4px;
+    out property <length> esp-xs: 8px;
+    out property <length> esp-sm: 12px;
+    out property <length> esp-md: 16px;
+    out property <length> esp-lg: 24px;
+    out property <length> esp-xl: 32px;
+
+    // Raios
+    out property <length> raio-sm: 3px;
+    out property <length> raio-md: 5px;
+    out property <length> raio-lg: 8px;
+
+    // Tipografia
+    out property <length> fonte-xs: 11px;
+    out property <length> fonte-sm: 12px;
+    out property <length> fonte-md: 13px;
+    out property <length> fonte-lg: 16px;
+    out property <length> fonte-xl: 20px;
+
+    out property <int> peso-regular: 400;
+    out property <int> peso-medio: 500;
+    out property <int> peso-semibold: 600;
+
+    // Dimensoes estruturais
+    out property <length> largura-sidebar-acoes: 172px;
+    out property <length> largura-sidebar-chat: 360px;
+    out property <length> largura-cabecalho-faixa: 212px;
+    out property <length> altura-faixa: 82px;
+
+    // Cor suave para trechos por tipo de faixa (mantido para compatibilidade)
+    pure public function cor-clip(kind: string, mudo: bool) -> color {
+        if (mudo) {
+            return #28282a;
+        }
+        if (kind == "audio") {
+            return #7a3e2e;
+        }
+        if (kind == "instrument") {
+            return #2e6e58;
+        }
+        if (kind == "midi") {
+            return #563c72;
+        }
+        if (kind == "aux") {
+            return #78622a;
+        }
+        if (kind == "master") {
+            return #46484c;
+        }
+        return #365678;
+    }
+
+    // Indicador lateral para identificar o tipo de faixa (mantido para compatibilidade)
+    pure public function cor-marcador-faixa(kind: string, mudo: bool) -> color {
+        if (mudo) {
+            return #48484c;
+        }
+        if (kind == "audio") {
+            return #c85c40;
+        }
+        if (kind == "instrument") {
+            return #42a680;
+        }
+        if (kind == "midi") {
+            return #8e64b8;
+        }
+        if (kind == "aux") {
+            return #c49e38;
+        }
+        if (kind == "master") {
+            return #888a90;
+        }
+        return #5088c4;
+    }
+
+    // Cores derivadas da cor da faixa para os trechos (faixa de titulo, corpo e onda)
+    pure public function cor-titulo-clip(cor: color, mudo: bool) -> color {
+        if (mudo) {
+            return #424246;
+        }
+        return cor;
+    }
+
+    pure public function cor-corpo-clip(cor: color, selecionado: bool, mudo: bool) -> color {
+        if (mudo) {
+            return #2a2a2d;
+        }
+        if (selecionado) {
+            return cor.darker(0.15);
+        }
+        return cor.darker(0.35);
+    }
+
+    pure public function cor-onda-clip(mudo: bool) -> color {
+        if (mudo) {
+            return #3c3c40;
+        }
+        return #121214;
+    }
+
+    pure public function formatar-db(db: float) -> string {
+        if (db <= -59.5) {
+            return "-∞ dB";
+        }
+        return "\{round(db * 10.0) / 10.0} dB";
+    }
+
+    pure public function formatar-pan(pan: float) -> string {
+        if (abs(pan) < 0.02) {
+            return "Centro";
+        }
+        if (pan < 0.0) {
+            return "\{round(-pan * 100.0)}% E";
+        }
+        return "\{round(pan * 100.0)}% D";
+    }
+}

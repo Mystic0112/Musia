@@ -1,0 +1,210 @@
+// Icones do editor, barra de ferramentas e mixer (Path em viewbox 24x24).
+
+import { Tema } from "tema.slint";
+
+export component IconeIrFim inherits Rectangle {
+    in property <color> cor: Tema.texto-primario;
+    in property <length> tamanho: 14px;
+    width: tamanho;
+    height: tamanho;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        fill: root.cor;
+        commands: "M 6 5 L 14.5 12 L 6 19 Z M 16.5 5 H 19 V 19 H 16.5 Z";
+    }
+}
+
+export component IconeRepetir inherits Rectangle {
+    in property <color> cor: Tema.texto-primario;
+    in property <length> tamanho: 14px;
+    width: tamanho;
+    height: tamanho;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.cor;
+        stroke-width: 2px;
+        commands: "M 7 8 H 17 C 19.2 8 21 9.8 21 12 C 21 14.2 19.2 16 17 16 H 7 C 4.8 16 3 14.2 3 12 C 3 9.8 4.8 8 7 8 M 14 5 L 17.5 8 L 14 11";
+    }
+}
+
+export component IconeMais inherits Rectangle {
+    in property <color> cor: Tema.texto-primario;
+    in property <length> tamanho: 14px;
+    width: tamanho;
+    height: tamanho;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.cor;
+        stroke-width: 2px;
+        commands: "M 12 5 V 19 M 5 12 H 19";
+    }
+}
+
+export component IconeMenos inherits Rectangle {
+    in property <color> cor: Tema.texto-primario;
+    in property <length> tamanho: 14px;
+    width: tamanho;
+    height: tamanho;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.cor;
+        stroke-width: 2px;
+        commands: "M 5 12 H 19";
+    }
+}
+
+export component IconeAjustarTela inherits Rectangle {
+    in property <color> cor: Tema.texto-primario;
+    in property <length> tamanho: 14px;
+    width: tamanho;
+    height: tamanho;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.cor;
+        stroke-width: 1.9px;
+        commands: "M 4 9 V 5 H 8 M 16 5 H 20 V 9 M 4 15 V 19 H 8 M 16 19 H 20 V 15 M 8 12 H 16";
+    }
+}
+
+export component IconeSelecionar inherits Rectangle {
+    in property <color> cor: Tema.texto-primario;
+    in property <length> tamanho: 14px;
+    width: tamanho;
+    height: tamanho;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        fill: root.cor;
+        commands: "M 6 4 L 18 13 L 12.5 14 L 15 19.5 L 12.6 20.5 L 10.1 15 L 6 18 Z";
+    }
+}
+
+export component IconeCortar inherits Rectangle {
+    in property <color> cor: Tema.texto-primario;
+    in property <length> tamanho: 14px;
+    width: tamanho;
+    height: tamanho;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.cor;
+        stroke-width: 1.9px;
+        commands: "M 7 6 A 2.5 2.5 0 1 0 7 11 A 2.5 2.5 0 1 0 7 6 M 7 13 A 2.5 2.5 0 1 0 7 18 A 2.5 2.5 0 1 0 7 13 M 9.2 9.2 L 19 16.5 M 9.2 14.8 L 19 7.5";
+    }
+}
+
+export component IconeIma inherits Rectangle {
+    in property <color> cor: Tema.texto-primario;
+    in property <length> tamanho: 14px;
+    width: tamanho;
+    height: tamanho;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.cor;
+        stroke-width: 2px;
+        commands: "M 6 5 V 13 C 6 16.3 8.7 19 12 19 C 15.3 19 18 16.3 18 13 V 5 M 4.5 9 H 7.5 M 16.5 9 H 19.5";
+    }
+}
+
+export component IconeFechar inherits Rectangle {
+    in property <color> cor: Tema.texto-secundario;
+    in property <length> tamanho: 12px;
+    width: tamanho;
+    height: tamanho;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.cor;
+        stroke-width: 2.2px;
+        commands: "M 6 6 L 18 18 M 18 6 L 6 18";
+    }
+}
+
+export component IconeDuplicar inherits Rectangle {
+    in property <color> cor: Tema.texto-primario;
+    in property <length> tamanho: 12px;
+    width: tamanho;
+    height: tamanho;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.cor;
+        stroke-width: 1.9px;
+        commands: "M 9 9 H 19 V 19 H 9 Z M 5 15 V 5 H 15";
+    }
+}
+
+export component IconeLixeira inherits Rectangle {
+    in property <color> cor: Tema.texto-primario;
+    in property <length> tamanho: 12px;
+    width: tamanho;
+    height: tamanho;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.cor;
+        stroke-width: 1.9px;
+        commands: "M 5 7 H 19 M 9 7 V 4.5 H 15 V 7 M 7 7 L 8 19.5 H 16 L 17 7";
+    }
+}

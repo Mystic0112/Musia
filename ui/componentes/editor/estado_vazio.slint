@@ -1,0 +1,73 @@
+// Estado vazio dentro do editor (quando ainda nao ha faixas).
+
+import { Api } from "../../api.slint";
+import { Tema } from "../tema.slint";
+import { BotaoAcao } from "../controles.slint";
+
+export component EstadoVazioEditor inherits Rectangle {
+    callback focar-editor();
+    callback abrir-instrumentos();
+
+    background: Tema.playlist-fundo;
+
+    TouchArea {
+        clicked => { root.focar-editor(); }
+    }
+
+    VerticalLayout {
+        alignment: center;
+        padding: Tema.esp-lg;
+        spacing: Tema.esp-sm;
+
+        Text {
+            text: "Comece sua música";
+            color: Tema.texto-primario;
+            font-size: Tema.fonte-xl;
+            font-weight: Tema.peso-semibold;
+            horizontal-alignment: center;
+        }
+
+        Text {
+            text: "Importe um beat, ouça um exemplo ou crie uma faixa de instrumento para começar.";
+            color: Tema.texto-secundario;
+            font-size: Tema.fonte-md;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+
+        Rectangle { height: Tema.esp-xs; }
+
+        HorizontalLayout {
+            alignment: center;
+            spacing: Tema.esp-xs;
+
+            BotaoAcao {
+                texto: "Importar um beat";
+                primario: true;
+                enabled: !Api.busy;
+                clicked => {
+                    root.focar-editor();
+                    Api.import-audio();
+                }
+            }
+
+            BotaoAcao {
+                texto: "Ouvir um exemplo";
+                enabled: !Api.busy;
+                clicked => {
+                    root.focar-editor();
+                    Api.open-demo();
+                }
+            }
+
+            if Api.available-instruments.length > 0 : BotaoAcao {
+                texto: "Nova faixa de instrumento";
+                enabled: !Api.busy;
+                clicked => {
+                    root.focar-editor();
+                    root.abrir-instrumentos();
+                }
+            }
+        }
+    }
+}

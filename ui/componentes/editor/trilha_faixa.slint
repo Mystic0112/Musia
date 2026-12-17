@@ -1,0 +1,427 @@
+// Linha do tempo de uma faixa: linhas de compasso, regiao de repeticao, trechos com titulo,
+// corpo, onda/notas em Path (viewbox 1000x100), edicao (mover, aparar, cortar) e menu do trecho.
+
+import { Api, Track, Clip } from "../../api.slint";
+import { Tema } from "../tema.slint";
+
+component BotaoMenuTrecho inherits Rectangle {
+    in property <string> texto;
+    in property <string> dica-acessivel: texto;
+    in property <bool> perigo: false;
+    callback clicked();
+
+    height: 18px;
+    border-radius: 2px;
+    background: touch.pressed
+        ? (root.perigo ? Tema.erro-fundo : Tema.superficie-ativa)
+        : touch.has-hover
+            ? (root.perigo ? Tema.erro-fundo : Tema.superficie-hover)
+            : Tema.grupo-toolbar;
+    border-width: 1px;
+    border-color: foco.has-focus ? Tema.foco-borda : Tema.borda-clara;
+
+    accessible-role: button;
+    accessible-label: root.dica-acessivel;
+    accessible-action-default => { root.clicked(); }
+
+    foco := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == Key.Space || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 5px;
+        padding-right: 5px;
+        alignment: center;
+
+        Text {
+            text: root.texto;
+            color: root.perigo ? Tema.erro-texto : Tema.texto-primario;
+            font-size: 10px;
+            font-weight: Tema.peso-semibold;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component TrechoItem inherits Rectangle {
+    in property <Clip> clip-dados;
+    in property <int> faixa-id;
+    in property <int> faixa-idx;
+    in property <color> cor-faixa;
+    in property <bool> faixa-muda;
+    in property <float> px-por-segundo;
+    in property <bool> ferramenta-cortar;
+    in property <bool> sendo-arrastado;
+
+    callback focar-editor();
+    callback iniciar-mover(int, int, float, float, string, color, string);
+    callback atualizar-mover(float, int);
+    callback finalizar-mover();
+    callback iniciar-aparo(int, int, bool, float, float, string, color, string);
+    callback atualizar-aparo(float);
+    callback finalizar-aparo();
+    callback cortar-em(int, float);
+
+    property <bool> selecionado: root.clip-dados.id == Api.selected-clip;
+    property <bool> mudo: root.clip-dados.muted || root.faixa-muda;
+    property <float> seg-batida: 60.0 / max(20.0, Api.bpm);
+    property <bool> movendo-local: false;
+    property <bool> aparando-esq: false;
+    property <bool> aparando-dir: false;
+    property <length> press-x: 0px;
+    property <length> press-y: 0px;
+    property <bool> arrastou: false; // passou de 4px: e arraste, nao um clique com a mao tremendo
+
+    pure function encaixar(t: float) -> float {
+        return Api.snap
+            ? max(0.0, round(t / root.seg-batida) * root.seg-batida)
+            : max(0.0, t);
+    }
+
+    x: root.clip-dados.start * root.px-por-segundo * 1px;
+    y: 2px;
+    width: max(8px, root.clip-dados.length * root.px-por-segundo * 1px);
+    border-radius: 2px;
+    background: Tema.cor-corpo-clip(root.cor-faixa, root.selecionado, root.mudo);
+    border-width: root.selecionado ? 1.5px : 1px;
+    border-color: root.selecionado ? Tema.acento : Tema.clip-contorno;
+    opacity: root.sendo-arrastado ? 0.35 : 1.0;
+    clip: true;
+
+    accessible-role: button;
+    accessible-label: "Trecho " + root.clip-dados.name;
+
+    // Faixa de titulo no topo na cor da faixa
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: 16px;
+        background: Tema.cor-titulo-clip(root.cor-faixa, root.mudo);
+
+        Text {
+            x: 4px;
+            y: 0px;
+            width: max(0px, parent.width - 8px);
+            height: parent.height;
+            text: root.clip-dados.name;
+            color: root.mudo ? Tema.texto-secundario : Tema.texto-escuro;
+            font-size: 10px;
+            font-weight: Tema.peso-semibold;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    // Corpo com onda de audio ou notas (Path em viewbox 1000x100 esticado)
+    Rectangle {
+        x: 0px;
+        y: 16px;
+        width: parent.width;
+        height: max(0px, parent.height - 16px);
+        clip: true;
+
+        if root.clip-dados.drawing != "" : Path {
+            x: 0px;
+            y: 2px;
+            width: parent.width;
+            height: max(0px, parent.height - 4px);
+            viewbox-x: 0;
+            viewbox-y: 0;
+            viewbox-width: 1000;
+            viewbox-height: 100;
+            fill: Tema.cor-onda-clip(root.mudo);
+            stroke: Tema.cor-onda-clip(root.mudo);
+            stroke-width: root.clip-dados.is-notes ? 0px : 1px;
+            commands: root.clip-dados.drawing;
+        }
+    }
+
+    // Interacao principal do corpo: selecionar, mover (inclusive entre faixas) ou cortar
+    TouchArea {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        mouse-cursor: root.ferramenta-cortar ? crosshair : pointer;
+
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                root.focar-editor();
+                Api.select-track(root.faixa-id);
+                Api.select-clip(root.clip-dados.id);
+                if (root.ferramenta-cortar) {
+                    root.cortar-em(
+                        root.clip-dados.id,
+                        root.encaixar(root.clip-dados.start + (self.mouse-x / 1px) / max(0.1, root.px-por-segundo))
+                    );
+                } else {
+                    root.movendo-local = true;
+                    root.arrastou = false;
+                    root.press-x = self.mouse-x;
+                    root.press-y = self.mouse-y;
+                    root.iniciar-mover(
+                        root.clip-dados.id,
+                        root.faixa-idx,
+                        root.clip-dados.start,
+                        root.clip-dados.length,
+                        root.clip-dados.name,
+                        root.cor-faixa,
+                        root.clip-dados.drawing
+                    );
+                }
+            } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
+                if (root.movendo-local) {
+                    root.movendo-local = false;
+                    root.finalizar-mover();
+                }
+            }
+        }
+
+        moved => {
+            root.arrastou = root.arrastou || abs(self.mouse-x - root.press-x) > 4px || abs(self.mouse-y - root.press-y) > 4px;
+            if (root.movendo-local && self.pressed && root.arrastou) {
+                root.atualizar-mover(
+                    root.encaixar(root.clip-dados.start + ((self.mouse-x - root.press-x) / 1px) / max(0.1, root.px-por-segundo)),
+                    root.faixa-idx + round(((self.mouse-y - root.press-y) / 1px) / (Tema.altura-faixa / 1px))
+                );
+            }
+        }
+    }
+
+    // Alca esquerda para aparar inicio (so no modo Selecionar)
+    if !root.ferramenta-cortar && root.width >= 20px : Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 7px;
+        height: parent.height;
+        background: t-esq.has-hover || root.aparando-esq ? #ffffff28 : transparent;
+
+        t-esq := TouchArea {
+            mouse-cursor: ew-resize;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    root.focar-editor();
+                    Api.select-track(root.faixa-id);
+                    Api.select-clip(root.clip-dados.id);
+                    root.aparando-esq = true;
+                    root.arrastou = false;
+                    root.press-x = self.mouse-x;
+                    root.iniciar-aparo(
+                        root.clip-dados.id,
+                        root.faixa-idx,
+                        true,
+                        root.clip-dados.start,
+                        root.clip-dados.start + root.clip-dados.length,
+                        root.clip-dados.name,
+                        root.cor-faixa,
+                        root.clip-dados.drawing
+                    );
+                } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
+                    if (root.aparando-esq) {
+                        root.aparando-esq = false;
+                        root.finalizar-aparo();
+                    }
+                }
+            }
+            moved => {
+                root.arrastou = root.arrastou || abs(self.mouse-x - root.press-x) > 4px;
+                if (root.aparando-esq && self.pressed && root.arrastou) {
+                    root.atualizar-aparo(
+                        root.encaixar(root.clip-dados.start + ((self.mouse-x - root.press-x) / 1px) / max(0.1, root.px-por-segundo))
+                    );
+                }
+            }
+        }
+    }
+
+    // Alca direita para aparar fim (so no modo Selecionar)
+    if !root.ferramenta-cortar && root.width >= 20px : Rectangle {
+        x: parent.width - 7px;
+        y: 0px;
+        width: 7px;
+        height: parent.height;
+        background: t-dir.has-hover || root.aparando-dir ? #ffffff28 : transparent;
+
+        t-dir := TouchArea {
+            mouse-cursor: ew-resize;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    root.focar-editor();
+                    Api.select-track(root.faixa-id);
+                    Api.select-clip(root.clip-dados.id);
+                    root.aparando-dir = true;
+                    root.arrastou = false;
+                    root.press-x = self.mouse-x;
+                    root.iniciar-aparo(
+                        root.clip-dados.id,
+                        root.faixa-idx,
+                        false,
+                        root.clip-dados.start,
+                        root.clip-dados.start + root.clip-dados.length,
+                        root.clip-dados.name,
+                        root.cor-faixa,
+                        root.clip-dados.drawing
+                    );
+                } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
+                    if (root.aparando-dir) {
+                        root.aparando-dir = false;
+                        root.finalizar-aparo();
+                    }
+                }
+            }
+            moved => {
+                root.arrastou = root.arrastou || abs(self.mouse-x - root.press-x) > 4px;
+                if (root.aparando-dir && self.pressed && root.arrastou) {
+                    root.atualizar-aparo(
+                        root.encaixar(root.clip-dados.start + root.clip-dados.length + ((self.mouse-x - root.press-x) / 1px) / max(0.1, root.px-por-segundo))
+                    );
+                }
+            }
+        }
+    }
+}
+
+export component TrilhaFaixa inherits Rectangle {
+    in property <Track> faixa;
+    in property <int> faixa-idx;
+    in property <bool> selecionada: false;
+    in property <float> px-por-segundo: 40.0;
+    in property <int> passo-compasso: 1;
+    in property <bool> ferramenta-cortar: false;
+    in property <int> arrastando-clip-id: -1;
+
+    callback focar-editor();
+    callback iniciar-mover(int, int, float, float, string, color, string);
+    callback atualizar-mover(float, int);
+    callback finalizar-mover();
+    callback iniciar-aparo(int, int, bool, float, float, string, color, string);
+    callback atualizar-aparo(float);
+    callback finalizar-aparo();
+    callback cortar-em(int, float);
+
+    height: Tema.altura-faixa;
+    background: root.selecionada ? Tema.playlist-alt : Tema.playlist-fundo;
+
+    // Linhas de compasso ao fundo
+    for tempo[idx] in Api.bars : Rectangle {
+        visible: mod(idx, root.passo-compasso) == 0;
+        x: tempo * root.px-por-segundo * 1px;
+        y: 0px;
+        width: 1px;
+        height: parent.height;
+        background: Tema.linha-compasso;
+    }
+
+    // Regiao de repeticao sutil ao fundo
+    if Api.loop-end > Api.loop-start : Rectangle {
+        x: Api.loop-start * root.px-por-segundo * 1px;
+        y: 0px;
+        width: max(2px, (Api.loop-end - Api.loop-start) * root.px-por-segundo * 1px);
+        height: parent.height;
+        background: Api.looping ? #4084c420 : #4084c410;
+    }
+
+    // Clique no fundo vazio da trilha: seleciona faixa, limpa trecho e posiciona cursor
+    TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                root.focar-editor();
+                Api.select-track(root.faixa.id);
+                Api.select-clip(-1);
+                Api.seek(max(0.0, (self.mouse-x / 1px) / max(0.1, root.px-por-segundo)));
+            }
+        }
+    }
+
+    // Trechos da faixa
+    for clip in root.faixa.clips : TrechoItem {
+        height: parent.height - 5px;
+        clip-dados: clip;
+        faixa-id: root.faixa.id;
+        faixa-idx: root.faixa-idx;
+        cor-faixa: root.faixa.color;
+        faixa-muda: root.faixa.mute;
+        px-por-segundo: root.px-por-segundo;
+        ferramenta-cortar: root.ferramenta-cortar;
+        sendo-arrastado: clip.id == root.arrastando-clip-id;
+
+        focar-editor => { root.focar-editor(); }
+        iniciar-mover(cid, fidx, ini, len, nome, cor, draw) => {
+            root.iniciar-mover(cid, fidx, ini, len, nome, cor, draw);
+        }
+        atualizar-mover(novo-ini, dest-idx) => {
+            root.atualizar-mover(novo-ini, dest-idx);
+        }
+        finalizar-mover => { root.finalizar-mover(); }
+        iniciar-aparo(cid, fidx, esq, ini, fim, nome, cor, draw) => {
+            root.iniciar-aparo(cid, fidx, esq, ini, fim, nome, cor, draw);
+        }
+        atualizar-aparo(t) => { root.atualizar-aparo(t); }
+        finalizar-aparo => { root.finalizar-aparo(); }
+        cortar-em(cid, t) => { root.cortar-em(cid, t); }
+    }
+
+    // Menu pequeno sobre o trecho selecionado (Dividir, Duplicar, Apagar)
+    for clip in root.faixa.clips : HorizontalLayout {
+        visible: clip.id == Api.selected-clip && root.arrastando-clip-id < 0;
+        x: max(4px, clip.start * root.px-por-segundo * 1px + 4px);
+        y: parent.height - 23px;
+        width: self.preferred-width;
+        height: 18px;
+        spacing: 3px;
+
+        BotaoMenuTrecho {
+            texto: "Dividir";
+            dica-acessivel: "Dividir trecho " + clip.name;
+            clicked => {
+                root.focar-editor();
+                if (Api.position > clip.start + 0.05 && Api.position < clip.start + clip.length - 0.05) {
+                    Api.split-clip(clip.id, Api.position);
+                } else {
+                    Api.split-clip(clip.id, clip.start + clip.length * 0.5);
+                }
+            }
+        }
+
+        BotaoMenuTrecho {
+            texto: "Duplicar";
+            dica-acessivel: "Duplicar trecho " + clip.name;
+            clicked => {
+                root.focar-editor();
+                Api.duplicate-clip(clip.id);
+            }
+        }
+
+        BotaoMenuTrecho {
+            texto: "Apagar";
+            dica-acessivel: "Apagar trecho " + clip.name;
+            perigo: true;
+            clicked => {
+                root.focar-editor();
+                Api.delete-clip(clip.id);
+            }
+        }
+    }
+
+    // Divisor inferior entre faixas
+    Rectangle {
+        x: 0px;
+        y: parent.height - 1px;
+        width: parent.width;
+        height: 1px;
+        background: Tema.divisor;
+    }
+}

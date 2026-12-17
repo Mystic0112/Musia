@@ -1,0 +1,925 @@
+// Sidebar direita do chat (~360px) com seletor de agente, anexos, lista com auto-scroll e composer multilinha.
+
+import { ScrollView } from "std-widgets.slint";
+import { Api, Author, MediaKind, Attachment, Message, Provider } from "../api.slint";
+import { Tema } from "tema.slint";
+import { BotaoAcao, BotaoIcone } from "controles.slint";
+import { IconeEnviar, IconeParar, IconeNovaConversa, IconeSetaBaixo } from "icones.slint";
+import { IconeClipe, IconeFechar, IconeOnda, IconeImagem, IconeVideo } from "formularios.slint";
+
+component BotaoSugestao inherits Rectangle {
+    in property <string> texto;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    border-radius: Tema.raio-md;
+    background: !root.enabled
+        ? Tema.superficie-sutil
+        : touch.pressed
+            ? Tema.superficie-ativa
+            : touch.has-hover
+                ? Tema.superficie-hover
+                : Tema.superficie;
+    border-width: foco.has-focus ? 1px : 0px;
+    border-color: Tema.foco-borda;
+
+    accessible-role: button;
+    accessible-label: "Sugestão: \{root.texto}";
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if (root.enabled) {
+            root.clicked();
+        }
+    }
+
+    foco := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (root.enabled && (event.text == Key.Return || event.text == Key.Space || event.text == " ")) {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: Tema.esp-sm;
+        padding-right: Tema.esp-sm;
+        padding-top: 10px;
+        padding-bottom: 10px;
+
+        Text {
+            text: root.texto;
+            color: root.enabled ? Tema.texto-primario : Tema.texto-desabilitado;
+            font-size: Tema.fonte-sm;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+            min-width: 0px;
+        }
+    }
+}
+
+component BotaoMiniAcao inherits Rectangle {
+    in property <string> texto;
+    in property <string> dica-acessivel: texto;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    height: 24px;
+    border-radius: Tema.raio-sm;
+    background: !root.enabled
+        ? Tema.superficie-sutil
+        : touch.pressed
+            ? Tema.superficie-ativa
+            : touch.has-hover
+                ? Tema.superficie-hover
+                : Tema.superficie-sutil;
+    border-width: 1px;
+    border-color: foco.has-focus ? Tema.foco-borda : Tema.divisor;
+
+    accessible-role: button;
+    accessible-label: root.dica-acessivel;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if (root.enabled) {
+            root.clicked();
+        }
+    }
+
+    foco := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (root.enabled && (event.text == Key.Return || event.text == Key.Space || event.text == " ")) {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: Tema.esp-xs;
+        padding-right: Tema.esp-xs;
+        alignment: center;
+
+        Text {
+            text: root.texto;
+            color: root.enabled ? Tema.texto-primario : Tema.texto-desabilitado;
+            font-size: Tema.fonte-xs;
+            font-weight: Tema.peso-medio;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+component CartaoAnexo inherits Rectangle {
+    in property <Attachment> anexo;
+    in property <bool> removivel: false;
+    in property <bool> importavel: false;
+    callback remover(int);
+    callback importar(int);
+
+    property <string> texto-detalhe: !root.anexo.ready
+        ? (root.anexo.detail != "" ? root.anexo.detail : "Preparando...")
+        : (root.anexo.detail != ""
+            ? root.anexo.detail
+            : (root.anexo.kind == MediaKind.audio ? "Áudio" : (root.anexo.kind == MediaKind.video ? "Vídeo" : "Imagem")));
+
+    width: root.importavel ? 212px : 192px;
+    height: (root.importavel && root.anexo.kind == MediaKind.audio) ? 82px : 52px;
+    border-radius: Tema.raio-md;
+    background: Tema.superficie;
+    border-width: 1px;
+    border-color: Tema.divisor;
+
+    VerticalLayout {
+        padding: 7px;
+        spacing: 6px;
+        alignment: center;
+
+        HorizontalLayout {
+            spacing: Tema.esp-xs;
+            alignment: stretch;
+
+            // Miniatura para imagem/video ou icone de onda para audio
+            Rectangle {
+                width: 36px;
+                height: 36px;
+                border-radius: Tema.raio-sm;
+                background: Tema.superficie-sutil;
+                clip: true;
+
+                if (root.anexo.kind == MediaKind.image || root.anexo.kind == MediaKind.video) && root.anexo.thumb.width > 0 : Image {
+                    width: 100%;
+                    height: 100%;
+                    source: root.anexo.thumb;
+                    image-fit: cover;
+                }
+
+                if root.anexo.kind == MediaKind.audio : HorizontalLayout {
+                    alignment: center;
+                    VerticalLayout {
+                        alignment: center;
+                        IconeOnda {
+                            cor: root.anexo.ready ? Tema.texto-secundario : Tema.texto-apagado;
+                            tamanho: 18px;
+                        }
+                    }
+                }
+
+                if root.anexo.kind == MediaKind.image && root.anexo.thumb.width == 0 : HorizontalLayout {
+                    alignment: center;
+                    VerticalLayout {
+                        alignment: center;
+                        IconeImagem {
+                            cor: Tema.texto-apagado;
+                            tamanho: 16px;
+                        }
+                    }
+                }
+
+                if root.anexo.kind == MediaKind.video && root.anexo.thumb.width == 0 : HorizontalLayout {
+                    alignment: center;
+                    VerticalLayout {
+                        alignment: center;
+                        IconeVideo {
+                            cor: Tema.texto-apagado;
+                            tamanho: 16px;
+                        }
+                    }
+                }
+            }
+
+            // Nome elidido e detalhe
+            VerticalLayout {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                alignment: center;
+                spacing: 2px;
+
+                Text {
+                    text: root.anexo.name;
+                    color: root.anexo.ready ? Tema.texto-primario : Tema.texto-secundario;
+                    font-size: Tema.fonte-xs;
+                    font-weight: Tema.peso-medio;
+                    overflow: elide;
+                    min-width: 0px;
+                }
+
+                Text {
+                    text: root.texto-detalhe;
+                    color: Tema.texto-apagado;
+                    font-size: Tema.fonte-xs;
+                    overflow: elide;
+                    min-width: 0px;
+                }
+            }
+
+            // Botao remover no rascunho
+            if root.removivel : VerticalLayout {
+                alignment: center;
+                btn-rem := BotaoIcone {
+                    dica-acessivel: "Remover anexo \{root.anexo.name}";
+                    tamanho: 24px;
+                    clicked => { root.remover(root.anexo.id); }
+                    IconeFechar {
+                        cor: btn-rem.cor-icone;
+                        tamanho: 12px;
+                    }
+                }
+            }
+        }
+
+        // Acao "Por na musica" para anexos de audio em mensagens
+        if root.importavel && root.anexo.kind == MediaKind.audio : HorizontalLayout {
+            alignment: start;
+
+            BotaoMiniAcao {
+                texto: "Pôr na música";
+                dica-acessivel: "Pôr \{root.anexo.name} na música";
+                enabled: root.anexo.ready && !Api.busy;
+                clicked => { root.importar(root.anexo.id); }
+            }
+        }
+    }
+}
+
+component FaixaAnexos inherits VerticalLayout {
+    in property <[Attachment]> anexos;
+    in property <bool> removivel: false;
+    in property <bool> importavel: false;
+    callback remover(int);
+    callback importar(int);
+
+    // Se houver 4 ou menos anexos e for no rascunho/mensagem, pode rolar na horizontal se exceder a largura;
+    // acima de 4 anexos, sempre rola na horizontal numa unica linha compacta.
+    property <length> altura-conteudo: root.importavel ? 84px : 54px;
+
+    scroll-anexos := ScrollView {
+        height: root.altura-conteudo + (root.anexos.length > 1 ? 10px : 0px);
+        content-width: linha-anexos.preferred-width;
+        content-height: root.altura-conteudo;
+
+        linha-anexos := HorizontalLayout {
+            height: root.altura-conteudo;
+            spacing: Tema.esp-xs;
+            alignment: start;
+
+            for att in root.anexos : VerticalLayout {
+                alignment: center;
+                CartaoAnexo {
+                    anexo: att;
+                    removivel: root.removivel;
+                    importavel: root.importavel;
+                    remover(id) => { root.remover(id); }
+                    importar(id) => { root.importar(id); }
+                }
+            }
+        }
+    }
+}
+
+component ItemMensagem inherits VerticalLayout {
+    in property <Message> msg;
+
+    spacing: 6px;
+
+    // Mensagem da pessoa
+    if root.msg.author == Author.person : VerticalLayout {
+        spacing: 6px;
+
+        for att in root.msg.attachments : HorizontalLayout {
+            alignment: end;
+            CartaoAnexo {
+                anexo: att;
+                importavel: true;
+                importar(id) => { Api.import-attachment(id); }
+            }
+        }
+
+        if root.msg.text != "" : HorizontalLayout {
+            padding-left: Tema.esp-lg;
+            alignment: end;
+
+            Rectangle {
+                border-radius: Tema.raio-lg;
+                background: Tema.superficie;
+
+                HorizontalLayout {
+                    padding-left: Tema.esp-sm;
+                    padding-right: Tema.esp-sm;
+                    padding-top: 9px;
+                    padding-bottom: 9px;
+
+                    Text {
+                        text: root.msg.text;
+                        color: Tema.texto-primario;
+                        font-size: Tema.fonte-md;
+                        wrap: word-wrap;
+                        max-width: 264px;
+                    }
+                }
+            }
+        }
+    }
+
+    // Mensagem do agente
+    if root.msg.author == Author.agent : VerticalLayout {
+        spacing: 6px;
+
+        if root.msg.attachments.length > 0 : FaixaAnexos {
+            anexos: root.msg.attachments;
+            removivel: false;
+            importavel: true;
+            importar(id) => { Api.import-attachment(id); }
+        }
+
+        if root.msg.text != "" : HorizontalLayout {
+            padding-right: Tema.esp-md;
+            padding-top: 2px;
+            padding-bottom: 2px;
+
+            Text {
+                text: root.msg.text;
+                color: Tema.texto-primario;
+                font-size: Tema.fonte-md;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+                min-width: 0px;
+            }
+        }
+    }
+
+    // Mensagem de ferramenta (uma linha pequena e apagada)
+    if root.msg.author == Author.tool : HorizontalLayout {
+        padding-top: 2px;
+        padding-bottom: 2px;
+        spacing: 6px;
+        alignment: start;
+
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 4px;
+                height: 4px;
+                border-radius: 2px;
+                background: Tema.texto-apagado;
+            }
+        }
+
+        Text {
+            text: root.msg.text;
+            color: Tema.texto-apagado;
+            font-size: Tema.fonte-xs;
+            overflow: elide;
+            horizontal-stretch: 1;
+            min-width: 0px;
+        }
+    }
+
+    // Mensagem de erro (claramente erro)
+    if root.msg.author == Author.error : HorizontalLayout {
+        Rectangle {
+            horizontal-stretch: 1;
+            border-radius: Tema.raio-md;
+            background: Tema.erro-fundo;
+            clip: true;
+
+            Rectangle {
+                x: 0px;
+                y: 0px;
+                width: 3px;
+                height: parent.height;
+                background: Tema.erro-texto;
+            }
+
+            HorizontalLayout {
+                padding-left: Tema.esp-sm;
+                padding-right: Tema.esp-sm;
+                padding-top: 9px;
+                padding-bottom: 9px;
+
+                Text {
+                    text: root.msg.text;
+                    color: Tema.erro-texto;
+                    font-size: Tema.fonte-sm;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                }
+            }
+        }
+    }
+}
+
+export component SidebarChat inherits Rectangle {
+    out property <bool> campo-focado: entrada-texto.has-focus;
+
+    property <[string]> sugestoes: [
+        "Cria um beat de trap calmo",
+        "Monta uma base de violão em 92 BPM",
+        "Deixa o baixo mais suave e abre espaço pra voz",
+    ];
+    property <string> rascunho: "";
+    property <length> altura-lista: lista-msgs.preferred-height;
+    property <int> total-mensagens: Api.messages.length;
+
+    property <bool> tem-provedor-valido: Api.providers.length > 0 && Api.agent-index >= 0 && Api.agent-index < Api.providers.length;
+    property <string> nome-agente-atual: root.tem-provedor-valido ? Api.providers[Api.agent-index].name : "Assistente";
+    property <string> modo-agente-atual: root.tem-provedor-valido ? (Api.providers[Api.agent-index].use-api ? "API" : "Assinatura") : "";
+    property <bool> erro-agente-atual: root.tem-provedor-valido && Api.providers[Api.agent-index].status-is-error && Api.providers[Api.agent-index].status != "";
+    property <string> status-erro-atual: root.erro-agente-atual ? Api.providers[Api.agent-index].status : "";
+
+    property <bool> preparando-anexos: root.tem-anexo-pendente(Api.attachments);
+    property <bool> pode-enviar: !Api.thinking && !Api.busy && !root.preparando-anexos && (root.rascunho != "" || Api.attachments.length > 0);
+
+    pure function tem-anexo-pendente(lista: [Attachment]) -> bool {
+        if (lista.length > 0 && !lista[0].ready) { return true; }
+        if (lista.length > 1 && !lista[1].ready) { return true; }
+        if (lista.length > 2 && !lista[2].ready) { return true; }
+        if (lista.length > 3 && !lista[3].ready) { return true; }
+        if (lista.length > 4 && !lista[4].ready) { return true; }
+        if (lista.length > 5 && !lista[5].ready) { return true; }
+        if (lista.length > 6 && !lista[6].ready) { return true; }
+        if (lista.length > 7 && !lista[7].ready) { return true; }
+        if (lista.length > 8 && !lista[8].ready) { return true; }
+        if (lista.length > 9 && !lista[9].ready) { return true; }
+        if (lista.length > 10 && !lista[10].ready) { return true; }
+        if (lista.length > 11 && !lista[11].ready) { return true; }
+        if (lista.length > 12 && !lista[12].ready) { return true; }
+        if (lista.length > 13 && !lista[13].ready) { return true; }
+        if (lista.length > 14 && !lista[14].ready) { return true; }
+        if (lista.length > 15 && !lista[15].ready) { return true; }
+        return false;
+    }
+
+    function rolar-para-fim() {
+        if (chat-scroll.content-height > chat-scroll.visible-height) {
+            chat-scroll.content-y = chat-scroll.visible-height - chat-scroll.content-height;
+        } else {
+            chat-scroll.content-y = 0px;
+        }
+    }
+
+    function enviar-rascunho() {
+        if (root.pode-enviar) {
+            if (Api.send(root.rascunho)) {
+                root.rascunho = "";
+            }
+        }
+    }
+
+    changed altura-lista => {
+        root.rolar-para-fim();
+    }
+
+    changed total-mensagens => {
+        root.rolar-para-fim();
+    }
+
+    width: Tema.largura-sidebar-chat;
+    background: Tema.fundo-sidebar;
+
+    // Popup do seletor de agente (com nome, Assinatura/API e erro se houver)
+    popup-agentes := PopupWindow {
+        x: Tema.esp-md;
+        y: 54px;
+        width: 264px;
+
+        Rectangle {
+            border-radius: Tema.raio-md;
+            background: Tema.superficie;
+            border-width: 1px;
+            border-color: Tema.divisor;
+
+            VerticalLayout {
+                padding: Tema.esp-xxs;
+                spacing: 2px;
+
+                for prov[idx] in Api.providers : HorizontalLayout {
+                    Rectangle {
+                        property <string> modo-texto: prov.use-api ? "API" : "Assinatura";
+
+                        horizontal-stretch: 1;
+                        border-radius: Tema.raio-sm;
+                        background: item-touch.pressed
+                            ? Tema.superficie-ativa
+                            : (item-touch.has-hover || idx == Api.agent-index ? Tema.superficie-hover : transparent);
+
+                        accessible-role: list-item;
+                        accessible-label: prov.status-is-error && prov.status != ""
+                            ? "\{prov.name}, \{self.modo-texto}, \{prov.status}"
+                            : "\{prov.name}, \{self.modo-texto}";
+
+                        item-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                Api.agent-index = idx;
+                                Api.agent-changed(idx);
+                                popup-agentes.close();
+                            }
+                        }
+
+                        VerticalLayout {
+                            padding-left: Tema.esp-sm;
+                            padding-right: Tema.esp-sm;
+                            padding-top: 7px;
+                            padding-bottom: 7px;
+                            spacing: 2px;
+
+                            HorizontalLayout {
+                                spacing: Tema.esp-xs;
+                                alignment: stretch;
+
+                                Text {
+                                    text: prov.name;
+                                    color: idx == Api.agent-index ? Tema.texto-primario : Tema.texto-secundario;
+                                    font-size: Tema.fonte-sm;
+                                    font-weight: idx == Api.agent-index ? Tema.peso-semibold : Tema.peso-regular;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                    horizontal-stretch: 1;
+                                    min-width: 0px;
+                                }
+
+                                Text {
+                                    text: prov.use-api ? "API" : "Assinatura";
+                                    color: Tema.texto-apagado;
+                                    font-size: Tema.fonte-xs;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            if prov.status-is-error && prov.status != "" : Text {
+                                text: prov.status;
+                                color: Tema.erro-texto;
+                                font-size: Tema.fonte-xs;
+                                overflow: elide;
+                                min-width: 0px;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    VerticalLayout {
+        spacing: 0px;
+
+        // Topo do chat: seletor de agente discreto + botao nova conversa
+        Rectangle {
+            height: 60px;
+            background: Tema.fundo-sidebar;
+
+            HorizontalLayout {
+                padding-left: Tema.esp-md;
+                padding-right: Tema.esp-sm;
+                spacing: Tema.esp-xs;
+                alignment: stretch;
+
+                // Seletor de agente discreto
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    alignment: center;
+
+                    seletor := Rectangle {
+                        height: root.erro-agente-atual ? 42px : 32px;
+                        border-radius: Tema.raio-md;
+                        background: seletor-touch.pressed
+                            ? Tema.superficie-ativa
+                            : seletor-touch.has-hover
+                                ? Tema.superficie-hover
+                                : transparent;
+                        border-width: seletor-foco.has-focus ? 1px : 0px;
+                        border-color: Tema.foco-borda;
+
+                        accessible-role: combobox;
+                        accessible-label: root.erro-agente-atual
+                            ? "Selecionar agente: \{root.nome-agente-atual}, \{root.modo-agente-atual}, \{root.status-erro-atual}"
+                            : "Selecionar agente: \{root.nome-agente-atual}, \{root.modo-agente-atual}";
+                        accessible-enabled: Api.providers.length > 0;
+                        accessible-action-default => {
+                            if (Api.providers.length > 0) {
+                                popup-agentes.show();
+                            }
+                        }
+
+                        seletor-foco := FocusScope {
+                            enabled: Api.providers.length > 0;
+                            key-pressed(event) => {
+                                if (Api.providers.length > 0 && (event.text == Key.Return || event.text == Key.Space || event.text == " ")) {
+                                    popup-agentes.show();
+                                    return accept;
+                                }
+                                return reject;
+                            }
+                        }
+
+                        seletor-touch := TouchArea {
+                            enabled: Api.providers.length > 0;
+                            mouse-cursor: Api.providers.length > 0 ? pointer : default;
+                            clicked => {
+                                popup-agentes.show();
+                            }
+                        }
+
+                        VerticalLayout {
+                            padding-left: Tema.esp-xs;
+                            padding-right: Tema.esp-xs;
+                            alignment: center;
+                            spacing: 2px;
+
+                            HorizontalLayout {
+                                spacing: 6px;
+                                alignment: start;
+
+                                Text {
+                                    text: root.nome-agente-atual;
+                                    color: Tema.texto-primario;
+                                    font-size: Tema.fonte-md;
+                                    font-weight: Tema.peso-medio;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                    min-width: 0px;
+                                }
+
+                                if root.modo-agente-atual != "" : Text {
+                                    text: root.modo-agente-atual;
+                                    color: Tema.texto-apagado;
+                                    font-size: Tema.fonte-xs;
+                                    vertical-alignment: center;
+                                }
+
+                                if Api.providers.length > 1 : VerticalLayout {
+                                    alignment: center;
+                                    IconeSetaBaixo {
+                                        cor: Tema.texto-secundario;
+                                    }
+                                }
+                            }
+
+                            if root.erro-agente-atual : Text {
+                                text: root.status-erro-atual;
+                                color: Tema.erro-texto;
+                                font-size: Tema.fonte-xs;
+                                overflow: elide;
+                                min-width: 0px;
+                            }
+                        }
+                    }
+                }
+
+                // Botao nova conversa
+                VerticalLayout {
+                    alignment: center;
+                    btn-nova-conversa := BotaoIcone {
+                        dica-acessivel: "Nova conversa";
+                        tamanho: 32px;
+                        clicked => {
+                            root.rascunho = "";
+                            Api.new-chat();
+                        }
+                        IconeNovaConversa { cor: btn-nova-conversa.cor-icone; }
+                    }
+                }
+            }
+
+            Rectangle {
+                x: 0px;
+                y: parent.height - 1px;
+                width: parent.width;
+                height: 1px;
+                background: Tema.divisor;
+            }
+        }
+
+        // Area central do chat: estado vazio ou lista de mensagens
+        Rectangle {
+            vertical-stretch: 1;
+            background: Tema.fundo-sidebar;
+
+            // Estado vazio do chat
+            if Api.messages.length == 0 : VerticalLayout {
+                alignment: center;
+                padding-left: Tema.esp-lg;
+                padding-right: Tema.esp-lg;
+                spacing: Tema.esp-md;
+
+                Text {
+                    text: "Descreva o som, o clima ou o que você quer mudar na música.";
+                    color: Tema.texto-secundario;
+                    font-size: Tema.fonte-md;
+                    wrap: word-wrap;
+                }
+
+                VerticalLayout {
+                    spacing: Tema.esp-xs;
+
+                    for sugestao in root.sugestoes : BotaoSugestao {
+                        texto: sugestao;
+                        enabled: !Api.thinking;
+                        clicked => {
+                            Api.send(sugestao);
+                        }
+                    }
+                }
+            }
+
+            // Lista de mensagens com auto-scroll
+            chat-scroll := ScrollView {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                visible: Api.messages.length > 0;
+                content-width: self.visible-width;
+                content-height: lista-msgs.preferred-height;
+
+                lista-msgs := VerticalLayout {
+                    width: chat-scroll.visible-width;
+                    padding: Tema.esp-md;
+                    spacing: Tema.esp-sm;
+                    alignment: start;
+
+                    for msg in Api.messages : ItemMensagem {
+                        msg: msg;
+                    }
+
+                    if Api.thinking : HorizontalLayout {
+                        padding-top: Tema.esp-xxs;
+                        Text {
+                            text: "Pensando...";
+                            color: Tema.texto-apagado;
+                            font-size: Tema.fonte-xs;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Area do rascunho: anexos acima do texto + campo multilinha + rodape
+        Rectangle {
+            height: area-rascunho.preferred-height;
+            background: Tema.fundo-sidebar;
+
+            Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: 1px;
+                background: Tema.divisor;
+            }
+
+            area-rascunho := VerticalLayout {
+                padding: Tema.esp-sm;
+                spacing: Tema.esp-xs;
+
+                // Anexos do rascunho acima do texto
+                if Api.attachments.length > 0 : VerticalLayout {
+                    spacing: 4px;
+
+                    FaixaAnexos {
+                        anexos: Api.attachments;
+                        removivel: true;
+                        importavel: false;
+                        remover(id) => { Api.remove-attachment(id); }
+                    }
+
+                    if root.preparando-anexos : Text {
+                        text: "Preparando arquivo para enviar...";
+                        color: Tema.texto-apagado;
+                        font-size: Tema.fonte-xs;
+                        overflow: elide;
+                    }
+                }
+
+                // Area de entrada multilinha
+                caixa-texto := Rectangle {
+                    height: 84px;
+                    border-radius: Tema.raio-md;
+                    background: Tema.superficie;
+                    border-width: entrada-texto.has-focus ? 1px : 0px;
+                    border-color: Tema.foco-borda;
+
+                    FocusScope {
+                        capture-key-pressed(event) => {
+                            if (event.text == Key.Return && !event.modifiers.shift) {
+                                root.enviar-rascunho();
+                                return accept;
+                            }
+                            return reject;
+                        }
+
+                        TouchArea {
+                            clicked => { entrada-texto.focus(); }
+                        }
+
+                        Flickable {
+                            x: Tema.esp-sm;
+                            y: 10px;
+                            width: parent.width - Tema.esp-sm * 2;
+                            height: parent.height - 20px;
+                            content-width: self.width;
+                            content-height: max(self.height, entrada-texto.preferred-height);
+
+                            entrada-texto := TextInput {
+                                x: 0px;
+                                y: 0px;
+                                width: parent.content-width;
+                                height: parent.content-height;
+                                text <=> root.rascunho;
+                                single-line: false;
+                                wrap: word-wrap;
+                                color: Tema.texto-primario;
+                                font-size: Tema.fonte-md;
+                                selection-background-color: Tema.superficie-ativa;
+                                selection-foreground-color: Tema.texto-primario;
+                                accessible-label: "Mensagem para o assistente";
+                            }
+                        }
+
+                        if root.rascunho == "" : Text {
+                            x: Tema.esp-sm;
+                            y: 10px;
+                            width: parent.width - Tema.esp-sm * 2;
+                            text: "Escreva o que quer mudar na música...";
+                            color: Tema.texto-apagado;
+                            font-size: Tema.fonte-md;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                // Rodape do composer: botao anexar + dica discreta + botao Enviar ou Parar
+                HorizontalLayout {
+                    spacing: Tema.esp-xs;
+                    alignment: stretch;
+
+                    VerticalLayout {
+                        alignment: center;
+                        btn-anexar := BotaoIcone {
+                            dica-acessivel: "Anexar arquivo";
+                            tamanho: 34px;
+                            clicked => { Api.attach(); }
+                            IconeClipe { cor: btn-anexar.cor-icone; }
+                        }
+                    }
+
+                    Text {
+                        text: "Enter envia · Shift+Enter quebra";
+                        color: Tema.texto-apagado;
+                        font-size: Tema.fonte-xs;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                    }
+
+                    if !Api.thinking : BotaoAcao {
+                        texto: "Enviar";
+                        dica-acessivel: root.preparando-anexos ? "Aguardando preparo do anexo" : "Enviar mensagem";
+                        primario: true;
+                        enabled: root.pode-enviar;
+                        clicked => { root.enviar-rascunho(); }
+
+                        VerticalLayout {
+                            alignment: center;
+                            IconeEnviar {
+                                cor: root.pode-enviar ? Tema.texto-sobre-acento : Tema.texto-desabilitado;
+                            }
+                        }
+                    }
+
+                    if Api.thinking : BotaoAcao {
+                        texto: "Parar";
+                        dica-acessivel: "Parar resposta do agente";
+                        primario: false;
+                        enabled: true;
+                        clicked => { Api.stop-agent(); }
+
+                        VerticalLayout {
+                            alignment: center;
+                            IconeParar { cor: Tema.texto-primario; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

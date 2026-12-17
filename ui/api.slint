@@ -1,0 +1,200 @@
+// Contrato entre a interface (ui/) e o Rust (src/). O Rust preenche as propriedades e trata os
+// callbacks; a interface só desenha e chama. Mudar aqui exige mudar os dois lados.
+// Tempo sempre em segundos. Zoom e rolagem são estado local da interface.
+
+export struct Clip {
+    id: int,
+    name: string,
+    start: float,        // segundos
+    length: float,       // segundos
+    drawing: string,     // comandos de Path num viewbox 0 0 1000 100: onda (áudio) ou notas (MIDI); vazio = nada
+    is-notes: bool,
+    muted: bool,
+}
+
+export struct Effect {
+    slot: int,
+    name: string,        // nome amigável: "Equalizador", "Compressor"...
+    bypassed: bool,
+}
+
+export struct Track {
+    id: int,
+    name: string,
+    kind: string,        // "audio", "instrument", "midi", "aux", "master"...
+    kind-label: string,  // "Áudio", "Instrumento", "Retorno", "Master"
+    color: color,
+    volume-db: float,    // -60..12
+    pan: float,          // -1 esquerda .. 1 direita
+    mute: bool,
+    solo: bool,
+    instrument: string,  // nome amigável do instrumento, ou vazio
+    effects: [Effect],
+    clips: [Clip],
+}
+
+export struct Marker { time: float, name: string }
+
+// Um botão do efeito aberto.
+export struct EffectParam {
+    index: int,
+    name: string,
+    value: float,        // 0..1
+    text: string,        // "-3.0 dB", "80 Hz"
+}
+
+export enum Author { person, agent, tool, error }
+export enum MediaKind { image, video, audio }
+
+export struct Attachment {
+    id: int,
+    name: string,
+    kind: MediaKind,
+    detail: string,      // "0:32", "1920×1080", "preparando…"
+    thumb: image,        // vazia quando não há miniatura
+    ready: bool,
+}
+
+export struct Message {
+    author: Author,
+    text: string,
+    attachments: [Attachment],
+}
+
+export struct Provider {
+    name: string,          // "Claude", "Codex", "Antigravity"
+    company: string,       // "Anthropic", "OpenAI", "Google"
+    use-api: bool,         // false = limite da assinatura pela CLI; true = chave de API
+    installed: bool,       // a CLI existe nesta máquina
+    has-key: bool,
+    key-hint: string,      // "termina em a1b2"; nunca a chave
+    models: [string],
+    model-index: int,      // -1 = padrão do provedor
+    status: string,        // "Conectado", "Login vencido", "Falta a chave"...
+    status-is-error: bool,
+    testing: bool,
+}
+
+export global Api {
+    // Música
+    in property <string> song-name: "Sem título";
+    in property <bool> dirty;
+    in property <float> bpm: 120;
+    in property <string> meter: "4/4";
+    in property <[Track]> tracks;
+    in property <[float]> bars;           // início de cada compasso, em segundos
+    in property <int> beats-per-bar: 4;
+    in property <[Marker]> markers;
+    in property <float> duration;         // segundos
+    in property <int> selected-track: -1; // id
+    in property <int> selected-clip: -1;  // id
+    in property <bool> can-undo;
+    in property <bool> can-redo;
+    in property <string> status;          // última mensagem do sistema; vazio = nada a mostrar
+    in property <bool> status-is-error;
+    in property <bool> busy;              // importando, abrindo, salvando ou exportando
+
+    // Transporte
+    in property <bool> playing;
+    in property <float> position;         // segundos
+    in property <string> time-now: "0:00.0";
+    in property <string> time-total: "0:00";
+    in property <string> bar-now: "1|1";  // compasso|batida
+    in property <[float]> track-levels;   // 0..1, na ordem de `tracks`
+    in property <float> level-left;       // 0..1
+    in property <float> level-right;      // 0..1
+    in property <bool> looping;
+    in property <float> loop-start;
+    in property <float> loop-end;
+    in property <bool> snap: true;        // ímã: cortes e movimentos encaixam na batida
+
+    // Efeito aberto
+    in property <bool> effect-open;
+    in property <string> effect-title;    // "Bateria · Compressor"
+    in property <int> effect-track: -1;   // id da faixa do efeito aberto
+    in property <int> effect-slot: -1;
+    in property <bool> effect-bypassed;
+    in property <[EffectParam]> effect-params;
+    in property <[string]> available-effects;
+    in property <[string]> available-instruments;
+
+    // Chat
+    in property <[Message]> messages;
+    in property <[Attachment]> attachments; // anexos do rascunho
+    in property <bool> thinking;
+    in property <[Provider]> providers;
+    in-out property <int> agent-index;
+
+    // Configurações
+    in-out property <bool> settings-open;
+    in property <[string]> audio-outputs;
+    in property <int> audio-output-index;
+    in property <string> songs-folder;
+    in property <[string]> export-formats;  // "WAV 24 bits", "WAV 16 bits", "FLAC 24 bits"
+    in property <int> export-format-index;
+    in property <string> producer-prompt;
+    in property <string> version;
+
+    callback new-song();
+    callback open-song();
+    callback open-demo();
+    callback save-song();
+    callback import-audio();
+    callback export-song();
+    callback undo();
+    callback redo();
+
+    callback toggle-play();
+    callback go-to-start();
+    callback go-to-end();
+    callback seek(float);                 // segundos
+    callback toggle-loop();
+    callback set-loop(float, float);      // início, fim
+    callback toggle-snap();
+    callback set-bpm(float);
+
+    callback add-audio-track();
+    callback add-instrument-track(int);   // índice em available-instruments
+    callback rename-track(int, string);
+    callback delete-track(int);
+    callback select-track(int);
+    callback set-volume(int, float);      // id da faixa, dB
+    callback set-pan(int, float);
+    callback toggle-mute(int);
+    callback toggle-solo(int);
+
+    callback select-clip(int);            // -1 limpa
+    callback move-clip(int, float, int);  // id, novo início, id da faixa de destino
+    callback trim-clip(int, float, float);// id, novo início, novo fim
+    callback split-clip(int, float);      // id, segundos
+    callback duplicate-clip(int);
+    callback delete-clip(int);
+
+    callback add-effect(int, int);        // id da faixa, índice em available-effects
+    callback open-effect(int, int);       // id da faixa, slot
+    callback close-effect();
+    callback remove-effect(int, int);
+    callback toggle-effect(int, int);
+    callback set-effect-param(int, float);// índice, 0..1 (do efeito aberto)
+
+    callback send(string) -> bool;                 // envia o texto com os anexos do rascunho
+    callback stop-agent();
+    callback new-chat();
+    callback agent-changed(int);
+    callback attach();                    // abre o seletor de arquivos
+    callback remove-attachment(int);
+    callback import-attachment(int);      // põe um anexo de áudio como faixa na música
+
+    callback open-settings();             // o Rust atualiza os dados e liga settings-open
+    callback set-provider-api(int, bool);
+    callback save-key(int, string);
+    callback remove-key(int);
+    callback set-model(int, int);
+    callback test-provider(int);
+    callback login-provider(int);         // abre o login da CLI num terminal
+    callback set-audio-output(int);
+    callback choose-songs-folder();
+    callback set-export-format(int);
+    callback save-producer-prompt(string);
+    callback reset-producer-prompt();
+}

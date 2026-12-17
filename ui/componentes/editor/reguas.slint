@@ -1,0 +1,374 @@
+// Reguas alinhadas a linha do tempo: Compassos, Minutos e Partes (marcadores).
+// Clique/arraste move o cursor (seek); Shift+arraste define a regiao de repeticao (set-loop).
+
+import { Api } from "../../api.slint";
+import { Tema } from "../tema.slint";
+
+export component ReguasEditor inherits Rectangle {
+    in property <float> px-por-segundo: 40.0;
+    in property <length> scroll-x: 0px;
+    in property <length> largura-conteudo: 800px;
+    in property <float> duracao-total: 60.0;
+    in property <int> passo-compasso: 1;
+
+    callback focar-editor();
+
+    property <float> passo-seg:
+        root.px-por-segundo >= 65.0 ? 1.0 :
+        root.px-por-segundo * 2.0 >= 65.0 ? 2.0 :
+        root.px-por-segundo * 5.0 >= 65.0 ? 5.0 :
+        root.px-por-segundo * 10.0 >= 65.0 ? 10.0 :
+        root.px-por-segundo * 15.0 >= 65.0 ? 15.0 :
+        root.px-por-segundo * 30.0 >= 65.0 ? 30.0 : 60.0;
+
+    property <int> qtd-marcas-tempo: min(160, floor(root.duracao-total / max(1.0, root.passo-seg)) + 1);
+
+    property <bool> arrastando-seek: false;
+    property <bool> arrastando-loop: false;
+    property <float> loop-ancora: 0.0;
+    property <float> loop-atual: 0.0;
+
+    property <bool> tem-loop-visivel: root.arrastando-loop
+        ? abs(root.loop-atual - root.loop-ancora) > 0.02
+        : Api.loop-end > Api.loop-start;
+    property <float> loop-vis-inicio: root.arrastando-loop
+        ? min(root.loop-ancora, root.loop-atual)
+        : Api.loop-start;
+    property <float> loop-vis-fim: root.arrastando-loop
+        ? max(root.loop-ancora, root.loop-atual)
+        : Api.loop-end;
+
+    pure function tempo-em-x(mx: length) -> float {
+        return max(0.0, ((mx + root.scroll-x) / 1px) / max(0.1, root.px-por-segundo));
+    }
+
+    pure function formatar-tempo(seg: float) -> string {
+        return mod(floor(seg), 60) < 10
+            ? "\{floor(seg / 60.0)}:0\{mod(floor(seg), 60)}"
+            : "\{floor(seg / 60.0)}:\{mod(floor(seg), 60)}";
+    }
+
+    height: 59px;
+    background: Tema.regua-fundo;
+
+    HorizontalLayout {
+        spacing: 0px;
+
+        // Coluna esquerda: nomes das reguas alinhados aos cabecalhos de faixa
+        Rectangle {
+            width: Tema.largura-cabecalho-faixa;
+            background: Tema.regua-fundo;
+
+            VerticalLayout {
+                spacing: 0px;
+
+                // Compassos
+                Rectangle {
+                    height: 20px;
+                    Text {
+                        x: 18px;
+                        y: 0px;
+                        width: parent.width - 28px;
+                        height: parent.height;
+                        text: "Compassos";
+                        color: Tema.regua-texto;
+                        font-size: 10px;
+                        font-weight: Tema.peso-semibold;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                }
+
+                // Minutos
+                Rectangle {
+                    height: 18px;
+                    Text {
+                        x: 8px;
+                        y: 0px;
+                        width: parent.width - 18px;
+                        height: parent.height;
+                        text: "Minutos";
+                        color: Tema.texto-secundario;
+                        font-size: 10px;
+                        font-weight: Tema.peso-medio;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                }
+
+                // Partes
+                Rectangle {
+                    height: 20px;
+                    background: Tema.regua-partes;
+                    Text {
+                        x: 8px;
+                        y: 0px;
+                        width: parent.width - 18px;
+                        height: parent.height;
+                        text: "Partes";
+                        color: Tema.texto-secundario;
+                        font-size: 10px;
+                        font-weight: Tema.peso-medio;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Divisor vertical a direita
+            Rectangle {
+                x: parent.width - 1px;
+                y: 0px;
+                width: 1px;
+                height: parent.height;
+                background: Tema.divisor;
+            }
+        }
+
+        // Area das reguas alinhada ao conteudo
+        area-regua := Rectangle {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            clip: true;
+            background: Tema.regua-fundo;
+
+            accessible-role: slider;
+            accessible-label: "Régua de tempo da música. Clique para mover o cursor ou arraste com Shift para marcar repetição.";
+            accessible-value-minimum: 0.0;
+            accessible-value-maximum: max(1.0, root.duracao-total);
+            accessible-value: Api.position;
+
+            // Fundo da linha de Partes
+            Rectangle {
+                x: 0px;
+                y: 38px;
+                width: parent.width;
+                height: 20px;
+                background: Tema.regua-partes;
+            }
+
+            // Conteudo deslocado pelo scroll horizontal
+            Rectangle {
+                x: -root.scroll-x;
+                y: 0px;
+                width: root.largura-conteudo;
+                height: parent.height;
+
+                // Regiao de repeticao (loop) nas reguas de tempo
+                if root.tem-loop-visivel : Rectangle {
+                    x: root.loop-vis-inicio * root.px-por-segundo * 1px;
+                    y: 0px;
+                    width: max(2px, (root.loop-vis-fim - root.loop-vis-inicio) * root.px-por-segundo * 1px);
+                    height: 38px;
+                    background: Api.looping || root.arrastando-loop ? Tema.loop-regiao-ativa : Tema.loop-regiao;
+
+                    // Barra superior azul da regiao de repeticao
+                    Rectangle {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: 3px;
+                        background: Tema.acento;
+                    }
+                    // Bordas esquerda e direita
+                    Rectangle {
+                        x: 0px;
+                        y: 0px;
+                        width: 2px;
+                        height: parent.height;
+                        background: Tema.acento;
+                    }
+                    Rectangle {
+                        x: max(0px, parent.width - 2px);
+                        y: 0px;
+                        width: 2px;
+                        height: parent.height;
+                        background: Tema.acento;
+                    }
+                }
+
+                // 1. Marcas de Compassos (Api.bars)
+                for tempo[idx] in Api.bars : Rectangle {
+                    visible: mod(idx, root.passo-compasso) == 0;
+                    x: tempo * root.px-por-segundo * 1px;
+                    y: 0px;
+                    width: 44px;
+                    height: 20px;
+
+                    Rectangle {
+                        x: 0px;
+                        y: 3px;
+                        width: 1px;
+                        height: 17px;
+                        background: Tema.regua-marca;
+                    }
+
+                    Text {
+                        x: 4px;
+                        y: 0px;
+                        width: 38px;
+                        height: parent.height;
+                        text: "\{idx + 1}";
+                        color: Tema.regua-texto;
+                        font-size: 10px;
+                        vertical-alignment: center;
+                        overflow: clip;
+                    }
+                }
+
+                // Divisor entre Compassos e Minutos
+                Rectangle {
+                    x: 0px;
+                    y: 19px;
+                    width: parent.width;
+                    height: 1px;
+                    background: Tema.linha-grade;
+                }
+
+                // 2. Marcas de Minutos
+                for i in root.qtd-marcas-tempo : Rectangle {
+                    x: i * root.passo-seg * root.px-por-segundo * 1px;
+                    y: 20px;
+                    width: 48px;
+                    height: 18px;
+
+                    Rectangle {
+                        x: 0px;
+                        y: 2px;
+                        width: 1px;
+                        height: 16px;
+                        background: Tema.regua-marca;
+                    }
+
+                    Text {
+                        x: 4px;
+                        y: 0px;
+                        width: 42px;
+                        height: parent.height;
+                        text: root.formatar-tempo(i * root.passo-seg);
+                        color: Tema.texto-secundario;
+                        font-size: 10px;
+                        vertical-alignment: center;
+                        overflow: clip;
+                    }
+                }
+
+                // Divisor entre Minutos e Partes
+                Rectangle {
+                    x: 0px;
+                    y: 37px;
+                    width: parent.width;
+                    height: 1px;
+                    background: Tema.divisor;
+                }
+
+                // 3. Partes (Api.markers)
+                for m in Api.markers : Rectangle {
+                    x: m.time * root.px-por-segundo * 1px;
+                    y: 38px;
+                    width: 110px;
+                    height: 20px;
+
+                    // Pino amarelo da parte
+                    Rectangle {
+                        x: 0px;
+                        y: 3px;
+                        width: 8px;
+                        height: 13px;
+                        border-radius: 2px;
+                        background: Tema.marcador-cor;
+                    }
+
+                    Text {
+                        x: 11px;
+                        y: 0px;
+                        width: 96px;
+                        height: parent.height;
+                        text: m.name;
+                        color: Tema.texto-primario;
+                        font-size: 10px;
+                        font-weight: Tema.peso-semibold;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.focar-editor();
+                            Api.seek(m.time);
+                        }
+                    }
+                }
+
+                // Cabeca e linha do cursor vermelho
+                Rectangle {
+                    x: Api.position * root.px-por-segundo * 1px - 4px;
+                    y: 0px;
+                    width: 9px;
+                    height: 10px;
+                    border-radius: 2px;
+                    background: Tema.cursor;
+                }
+                Rectangle {
+                    x: Api.position * root.px-por-segundo * 1px;
+                    y: 0px;
+                    width: 1.5px;
+                    height: parent.height;
+                    background: Tema.cursor;
+                }
+            }
+
+            // Interacao de clique/arraste na regua de Compassos e Minutos
+            TouchArea {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: 38px;
+                mouse-cursor: pointer;
+
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                        root.focar-editor();
+                        if (event.modifiers.shift) {
+                            root.arrastando-loop = true;
+                            root.loop-ancora = root.tempo-em-x(self.mouse-x);
+                            root.loop-atual = root.loop-ancora;
+                        } else {
+                            root.arrastando-seek = true;
+                            Api.seek(root.tempo-em-x(self.mouse-x));
+                        }
+                    } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
+                        if (root.arrastando-loop) {
+                            if (abs(root.loop-atual - root.loop-ancora) > 0.05) {
+                                Api.set-loop(
+                                    min(root.loop-ancora, root.loop-atual),
+                                    max(root.loop-ancora, root.loop-atual)
+                                );
+                            }
+                            root.arrastando-loop = false;
+                        }
+                        root.arrastando-seek = false;
+                    }
+                }
+
+                moved => {
+                    if (root.arrastando-loop) {
+                        root.loop-atual = root.tempo-em-x(self.mouse-x);
+                    } else if (root.arrastando-seek && self.pressed) {
+                        Api.seek(root.tempo-em-x(self.mouse-x));
+                    }
+                }
+            }
+        }
+    }
+
+    // Divisor inferior
+    Rectangle {
+        x: 0px;
+        y: parent.height - 1px;
+        width: parent.width;
+        height: 1px;
+        background: Tema.divisor;
+    }
+}

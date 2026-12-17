@@ -1,0 +1,545 @@
+// Barra superior do editor em grupos de fundo escuro: vista, zoom, ferramentas, contador,
+// transporte, andamento/compasso e medidor estereo do master.
+
+import { Api } from "../../api.slint";
+import { Tema } from "../tema.slint";
+import { BotaoBarra } from "../controles.slint";
+import { IconeTocar, IconePausar, IconeVoltarInicio } from "../icones.slint";
+import {
+    IconeIrFim,
+    IconeRepetir,
+    IconeMais,
+    IconeMenos,
+    IconeAjustarTela,
+    IconeSelecionar,
+    IconeCortar,
+    IconeIma,
+} from "../icones_editor.slint";
+import { MedidorVertical } from "medidor.slint";
+
+component GrupoBarra inherits Rectangle {
+    height: 56px;
+    border-radius: 4px;
+    background: Tema.grupo-toolbar;
+    border-width: 1px;
+    border-color: Tema.borda-grupo;
+
+    HorizontalLayout {
+        padding: 5px;
+        spacing: 4px;
+        alignment: center;
+        @children
+    }
+}
+
+export component BarraTopoEditor inherits Rectangle {
+    in-out property <bool> modo-mixer: false;
+    in-out property <bool> ferramenta-cortar: false;
+    out property <bool> campo-focado: root.editando-bpm || campo-bpm.has-focus;
+
+    callback zoom-menos();
+    callback zoom-mais();
+    callback ajustar-tela();
+    callback focar-editor();
+
+    property <bool> editando-bpm: false;
+    property <string> rascunho-bpm: "";
+
+    function iniciar-edicao-bpm() {
+        root.rascunho-bpm = "\{round(Api.bpm)}";
+        root.editando-bpm = true;
+        campo-bpm.focus();
+    }
+
+    function aplicar-bpm() {
+        root.editando-bpm = false;
+        if (root.rascunho-bpm.is-float()) {
+            Api.set-bpm(max(30.0, min(300.0, root.rascunho-bpm.to-float())));
+        }
+    }
+
+    function confirmar-bpm() {
+        root.aplicar-bpm();
+        root.focar-editor();
+    }
+
+    function cancelar-bpm() {
+        root.editando-bpm = false;
+        root.focar-editor();
+    }
+
+    height: 66px;
+    background: Tema.fundo-transporte;
+
+    Flickable {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height - 1px;
+        content-width: max(self.width, linha-grupos.preferred-width);
+        content-height: self.height;
+
+        linha-grupos := HorizontalLayout {
+            height: parent.height;
+            padding-left: 8px;
+            padding-right: 8px;
+            padding-top: 4px;
+            padding-bottom: 4px;
+            spacing: 6px;
+            alignment: start;
+
+            // 1. Vista: Editor / Mixer
+            GrupoBarra {
+                VerticalLayout {
+                    spacing: 3px;
+                    alignment: center;
+
+                    BotaoBarra {
+                        texto: "Editor";
+                        dica-acessivel: "Mostrar editor de faixas";
+                        ativo: !root.modo-mixer;
+                        largura: 62px;
+                        altura: 21px;
+                        clicked => {
+                            root.modo-mixer = false;
+                            root.focar-editor();
+                        }
+                    }
+
+                    BotaoBarra {
+                        texto: "Mixer";
+                        dica-acessivel: "Mostrar mixer de canais";
+                        ativo: root.modo-mixer;
+                        largura: 62px;
+                        altura: 21px;
+                        clicked => {
+                            root.modo-mixer = true;
+                            root.focar-editor();
+                        }
+                    }
+                }
+            }
+
+            // 4. Contador digital verde sobre fundo quase preto
+            Rectangle {
+                width: 152px;
+                height: 56px;
+                border-radius: 4px;
+                background: Tema.contador-fundo;
+                border-width: 1px;
+                border-color: Tema.contador-borda;
+
+                VerticalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    padding-top: 4px;
+                    padding-bottom: 4px;
+                    spacing: 2px;
+                    alignment: center;
+
+                    Text {
+                        text: Api.bar-now;
+                        color: Tema.contador-texto;
+                        font-family: "monospace";
+                        font-size: 21px;
+                        font-weight: Tema.peso-semibold;
+                        horizontal-alignment: right;
+                        overflow: elide;
+                    }
+
+                    Rectangle {
+                        height: 1px;
+                        background: Tema.contador-divisor;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 4px;
+                        alignment: space-between;
+
+                        Text {
+                            text: "Tempo";
+                            color: Tema.contador-rotulo;
+                            font-size: 10px;
+                            vertical-alignment: center;
+                        }
+
+                        Text {
+                            text: "\{Api.time-now} / \{Api.time-total}";
+                            color: Tema.contador-texto;
+                            font-family: "monospace";
+                            font-size: 11px;
+                            vertical-alignment: center;
+                            horizontal-alignment: right;
+                            overflow: elide;
+                        }
+                    }
+                }
+            }
+
+            // 5. Transporte: inicio, tocar/pausar, fim, repetir
+            GrupoBarra {
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 2px;
+
+                    HorizontalLayout {
+                        spacing: 3px;
+
+                        btn-inicio := BotaoBarra {
+                            dica-acessivel: "Voltar ao início";
+                            enabled: !Api.busy;
+                            largura: 30px;
+                            altura: 28px;
+                            clicked => {
+                                Api.go-to-start();
+                                root.focar-editor();
+                            }
+                            IconeVoltarInicio { cor: btn-inicio.cor-conteudo; tamanho: 13px; }
+                        }
+
+                        btn-play := BotaoBarra {
+                            dica-acessivel: Api.playing ? "Pausar" : "Tocar";
+                            enabled: !Api.busy;
+                            ativo: Api.playing;
+                            cor-ativo: Tema.play-ativo-fundo;
+                            cor-ativo-texto: Tema.play-ativo-icone;
+                            largura: 36px;
+                            altura: 28px;
+                            clicked => {
+                                Api.toggle-play();
+                                root.focar-editor();
+                            }
+                            if !Api.playing : IconeTocar { cor: Tema.contador-texto; tamanho: 14px; }
+                            if Api.playing : IconePausar { cor: Tema.play-ativo-icone; tamanho: 14px; }
+                        }
+
+                        btn-fim := BotaoBarra {
+                            dica-acessivel: "Ir para o fim";
+                            enabled: !Api.busy;
+                            largura: 30px;
+                            altura: 28px;
+                            clicked => {
+                                Api.go-to-end();
+                                root.focar-editor();
+                            }
+                            IconeIrFim { cor: btn-fim.cor-conteudo; tamanho: 13px; }
+                        }
+
+                        btn-loop := BotaoBarra {
+                            dica-acessivel: Api.looping ? "Desligar repetição" : "Ligar repetição";
+                            enabled: !Api.busy;
+                            ativo: Api.looping;
+                            largura: 30px;
+                            altura: 28px;
+                            clicked => {
+                                Api.toggle-loop();
+                                root.focar-editor();
+                            }
+                            IconeRepetir { cor: btn-loop.cor-conteudo; tamanho: 14px; }
+                        }
+                    }
+
+                    Text {
+                        text: Api.playing ? "Tocando" : (Api.looping ? "Repetir ligado" : "Transporte");
+                        color: Tema.texto-apagado;
+                        font-size: 10px;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+
+            // 2. Zoom (menos, mais, ajustar a tela)
+            GrupoBarra {
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 2px;
+
+                    HorizontalLayout {
+                        spacing: 3px;
+
+                        btn-zmenos := BotaoBarra {
+                            dica-acessivel: "Diminuir zoom";
+                            enabled: !root.modo-mixer;
+                            largura: 26px;
+                            altura: 24px;
+                            clicked => {
+                                root.zoom-menos();
+                                root.focar-editor();
+                            }
+                            IconeMenos { cor: btn-zmenos.cor-conteudo; tamanho: 13px; }
+                        }
+
+                        btn-zmais := BotaoBarra {
+                            dica-acessivel: "Aumentar zoom";
+                            enabled: !root.modo-mixer;
+                            largura: 26px;
+                            altura: 24px;
+                            clicked => {
+                                root.zoom-mais();
+                                root.focar-editor();
+                            }
+                            IconeMais { cor: btn-zmais.cor-conteudo; tamanho: 13px; }
+                        }
+
+                        btn-zajustar := BotaoBarra {
+                            dica-acessivel: "Ajustar música à tela";
+                            enabled: !root.modo-mixer;
+                            largura: 26px;
+                            altura: 24px;
+                            clicked => {
+                                root.ajustar-tela();
+                                root.focar-editor();
+                            }
+                            IconeAjustarTela { cor: btn-zajustar.cor-conteudo; tamanho: 13px; }
+                        }
+                    }
+
+                    Text {
+                        text: "Zoom";
+                        color: Tema.texto-apagado;
+                        font-size: 10px;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+
+            // 3. Ferramentas (Selecionar, Cortar) + Ima (snap)
+            GrupoBarra {
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 2px;
+
+                    HorizontalLayout {
+                        spacing: 3px;
+
+                        btn-sel := BotaoBarra {
+                            dica-acessivel: "Ferramenta Selecionar e mover";
+                            enabled: !root.modo-mixer;
+                            ativo: !root.ferramenta-cortar && !root.modo-mixer;
+                            largura: 30px;
+                            altura: 24px;
+                            clicked => {
+                                root.ferramenta-cortar = false;
+                                root.focar-editor();
+                            }
+                            IconeSelecionar { cor: btn-sel.cor-conteudo; tamanho: 13px; }
+                        }
+
+                        btn-cortar := BotaoBarra {
+                            dica-acessivel: "Ferramenta Cortar trecho";
+                            enabled: !root.modo-mixer;
+                            ativo: root.ferramenta-cortar && !root.modo-mixer;
+                            largura: 30px;
+                            altura: 24px;
+                            clicked => {
+                                root.ferramenta-cortar = true;
+                                root.focar-editor();
+                            }
+                            IconeCortar { cor: btn-cortar.cor-conteudo; tamanho: 13px; }
+                        }
+
+                        btn-ima := BotaoBarra {
+                            texto: "Ímã";
+                            dica-acessivel: Api.snap ? "Ímã ligado: encaixa na batida" : "Ímã desligado: movimento livre";
+                            ativo: Api.snap;
+                            cor-ativo: Tema.modo-ativo;
+                            cor-ativo-texto: Tema.modo-ativo-texto;
+                            altura: 24px;
+                            clicked => {
+                                Api.toggle-snap();
+                                root.focar-editor();
+                            }
+                            IconeIma { cor: btn-ima.cor-conteudo; tamanho: 12px; }
+                        }
+                    }
+
+                    Text {
+                        text: root.ferramenta-cortar ? "Cortar" : "Selecionar";
+                        color: Tema.texto-apagado;
+                        font-size: 10px;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+
+            // 6. Andamento (BPM editavel) e Compasso
+            Rectangle {
+                width: 134px;
+                height: 56px;
+                border-radius: 4px;
+                background: Tema.contador-fundo;
+                border-width: 1px;
+                border-color: root.editando-bpm ? Tema.foco-borda : Tema.contador-borda;
+
+                VerticalLayout {
+                    padding-left: 8px;
+                    padding-right: 8px;
+                    padding-top: 5px;
+                    padding-bottom: 5px;
+                    spacing: 4px;
+                    alignment: center;
+
+                    // Linha do Compasso
+                    HorizontalLayout {
+                        spacing: 4px;
+                        alignment: space-between;
+
+                        Text {
+                            text: "Compasso";
+                            color: Tema.contador-rotulo;
+                            font-size: 10px;
+                            vertical-alignment: center;
+                        }
+
+                        Text {
+                            text: Api.meter;
+                            color: Tema.contador-texto;
+                            font-family: "monospace";
+                            font-size: 11px;
+                            font-weight: Tema.peso-semibold;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    Rectangle {
+                        height: 1px;
+                        background: Tema.contador-divisor;
+                    }
+
+                    // Linha do Andamento (BPM editavel)
+                    HorizontalLayout {
+                        spacing: 4px;
+                        alignment: space-between;
+
+                        Text {
+                            text: "Andamento";
+                            color: Tema.contador-rotulo;
+                            font-size: 10px;
+                            vertical-alignment: center;
+                        }
+
+                        caixa-bpm := Rectangle {
+                            width: 56px;
+                            height: 20px;
+                            border-radius: 3px;
+                            background: root.editando-bpm
+                                ? Tema.superficie
+                                : (touch-bpm.has-hover ? #141a15 : transparent);
+                            border-width: (foco-bpm.has-focus || root.editando-bpm) ? 1px : 0px;
+                            border-color: Tema.foco-borda;
+
+                            accessible-role: text-input;
+                            accessible-label: "Andamento em batidas por minuto";
+                            accessible-value: "\{round(Api.bpm)}";
+                            accessible-action-default => { root.iniciar-edicao-bpm(); }
+
+                            foco-bpm := FocusScope {
+                                enabled: !root.editando-bpm;
+                                key-pressed(event) => {
+                                    if (event.text == Key.Return || event.text == Key.Space || event.text == " ") {
+                                        root.iniciar-edicao-bpm();
+                                        return accept;
+                                    }
+                                    if (event.text == Key.UpArrow) {
+                                        Api.set-bpm(min(300.0, Api.bpm + 1.0));
+                                        return accept;
+                                    }
+                                    if (event.text == Key.DownArrow) {
+                                        Api.set-bpm(max(30.0, Api.bpm - 1.0));
+                                        return accept;
+                                    }
+                                    return reject;
+                                }
+                            }
+
+                            touch-bpm := TouchArea {
+                                enabled: !root.editando-bpm;
+                                mouse-cursor: pointer;
+                                clicked => { root.iniciar-edicao-bpm(); }
+                            }
+
+                            if !root.editando-bpm : Text {
+                                x: 0px;
+                                y: 0px;
+                                width: parent.width;
+                                height: parent.height;
+                                text: "\{round(Api.bpm)} BPM";
+                                color: Tema.contador-texto;
+                                font-family: "monospace";
+                                font-size: 11px;
+                                font-weight: Tema.peso-semibold;
+                                horizontal-alignment: right;
+                                vertical-alignment: center;
+                            }
+
+                            FocusScope {
+                                x: 3px;
+                                y: 1px;
+                                width: parent.width - 6px;
+                                height: parent.height - 2px;
+                                visible: root.editando-bpm;
+
+                                capture-key-pressed(event) => {
+                                    if (event.text == Key.Escape) {
+                                        root.cancelar-bpm();
+                                        return accept;
+                                    }
+                                    return reject;
+                                }
+
+                                campo-bpm := TextInput {
+                                    accessible-role: none;
+                                    x: 0px;
+                                    y: 0px;
+                                    width: parent.width;
+                                    height: parent.height;
+                                    text <=> root.rascunho-bpm;
+                                    color: Tema.contador-texto;
+                                    font-family: "monospace";
+                                    font-size: 11px;
+                                    horizontal-alignment: right;
+                                    vertical-alignment: center;
+                                    single-line: true;
+                                    selection-background-color: Tema.acento;
+                                    selection-foreground-color: Tema.texto-sobre-acento;
+                                    accessible-label: "Digitar andamento em BPM";
+                                    accepted => { root.confirmar-bpm(); }
+                                    changed has-focus => {
+                                        if (!self.has-focus && root.editando-bpm) {
+                                            root.aplicar-bpm();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 7. Medidor estereo do Master
+            GrupoBarra {
+                MedidorVertical {
+                    width: 10px;
+                    height: 44px;
+                    nivel: Api.level-left;
+                    dica-acessivel: "Nível do master canal esquerdo";
+                }
+                MedidorVertical {
+                    width: 10px;
+                    height: 44px;
+                    nivel: Api.level-right;
+                    dica-acessivel: "Nível do master canal direito";
+                }
+            }
+        }
+    }
+
+    // Divisor inferior da barra
+    Rectangle {
+        x: 0px;
+        y: parent.height - 1px;
+        width: parent.width;
+        height: 1px;
+        background: Tema.divisor;
+    }
+}

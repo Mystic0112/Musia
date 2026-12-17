@@ -1,0 +1,703 @@
+// Componentes de formulario, abas, seletores e icones adicionais usados no chat e nas configuracoes.
+
+import { Tema } from "tema.slint";
+import { IconeSetaBaixo } from "icones.slint";
+
+// --- Icones novos (viewbox 24x24, mesmo estilo de icones.slint) ---
+
+export component IconeClipe inherits Rectangle {
+    in property <color> cor: Tema.texto-secundario;
+    in property <length> tamanho: 16px;
+    width: tamanho;
+    height: tamanho;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.cor;
+        stroke-width: 1.7px;
+        commands: "M 21 11.5 L 11.8 20.7 C 9.4 23.1 5.6 23.1 3.2 20.7 C 0.8 18.3 0.8 14.5 3.2 12.1 L 13.1 2.2 C 14.7 0.6 17.3 0.6 18.9 2.2 C 20.5 3.8 20.5 6.4 18.9 8 L 9.4 17.5 C 8.6 18.3 7.3 18.3 6.5 17.5 C 5.7 16.7 5.7 15.4 6.5 14.6 L 15 6.1";
+    }
+}
+
+export component IconeFechar inherits Rectangle {
+    in property <color> cor: Tema.texto-secundario;
+    in property <length> tamanho: 14px;
+    width: tamanho;
+    height: tamanho;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.cor;
+        stroke-width: 1.9px;
+        commands: "M 6 6 L 18 18 M 18 6 L 6 18";
+    }
+}
+
+export component IconeOnda inherits Rectangle {
+    in property <color> cor: Tema.texto-secundario;
+    in property <length> tamanho: 18px;
+    width: tamanho;
+    height: tamanho;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.cor;
+        stroke-width: 1.8px;
+        commands: "M 3 11 V 13 M 6 9 V 15 M 9 6 V 18 M 12 4 V 20 M 15 7 V 17 M 18 9 V 15 M 21 11 V 13";
+    }
+}
+
+export component IconeImagem inherits Rectangle {
+    in property <color> cor: Tema.texto-secundario;
+    in property <length> tamanho: 18px;
+    width: tamanho;
+    height: tamanho;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.cor;
+        stroke-width: 1.7px;
+        commands: "M 4 5 H 20 C 20.6 5 21 5.4 21 6 V 18 C 21 18.6 20.6 19 20 19 H 4 C 3.4 19 3 18.6 3 18 V 6 C 3 5.4 3.4 5 4 5 Z M 4 16 L 9 11 L 13 15 L 16 12 L 20 16";
+    }
+}
+
+export component IconeVideo inherits Rectangle {
+    in property <color> cor: Tema.texto-secundario;
+    in property <length> tamanho: 18px;
+    width: tamanho;
+    height: tamanho;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.cor;
+        stroke-width: 1.7px;
+        commands: "M 3 7 C 3 5.9 3.9 5 5 5 H 14 C 15.1 5 16 5.9 16 7 V 17 C 16 18.1 15.1 19 14 19 H 5 C 3.9 19 3 18.1 3 17 Z M 16 10 L 21 7 V 17 L 16 14";
+    }
+}
+
+export component IconeOlho inherits Rectangle {
+    in property <color> cor: Tema.texto-secundario;
+    in property <length> tamanho: 16px;
+    width: tamanho;
+    height: tamanho;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.cor;
+        stroke-width: 1.7px;
+        commands: "M 2 12 C 4.5 7.5 8 5.5 12 5.5 C 16 5.5 19.5 7.5 22 12 C 19.5 16.5 16 18.5 12 18.5 C 8 18.5 4.5 16.5 2 12 Z M 12 9 C 13.7 9 15 10.3 15 12 C 15 13.7 13.7 15 12 15 C 10.3 15 9 13.7 9 12 C 9 10.3 10.3 9 12 9 Z";
+    }
+}
+
+export component IconeOlhoFechado inherits Rectangle {
+    in property <color> cor: Tema.texto-secundario;
+    in property <length> tamanho: 16px;
+    width: tamanho;
+    height: tamanho;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.cor;
+        stroke-width: 1.7px;
+        commands: "M 3 3 L 21 21 M 10.6 5.6 C 11.1 5.5 11.5 5.5 12 5.5 C 16 5.5 19.5 7.5 22 12 C 21.1 13.7 19.9 15.1 18.5 16.1 M 14.5 18.1 C 13.7 18.4 12.9 18.5 12 18.5 C 8 18.5 4.5 16.5 2 12 C 3.2 9.8 4.8 8.1 6.7 7";
+    }
+}
+
+// --- Controles de formulario e navegacao ---
+
+export component DivisorHorizontal inherits Rectangle {
+    height: 1px;
+    background: Tema.divisor;
+}
+
+export component AbaLateral inherits Rectangle {
+    in property <string> rotulo;
+    in property <bool> ativa: false;
+    callback clicked();
+
+    height: 36px;
+    border-radius: Tema.raio-md;
+    background: root.ativa
+        ? Tema.superficie-ativa
+        : touch.pressed
+            ? Tema.superficie-ativa
+            : touch.has-hover
+                ? Tema.superficie-hover
+                : transparent;
+    border-width: foco.has-focus ? 1px : 0px;
+    border-color: Tema.foco-borda;
+
+    accessible-role: tab;
+    accessible-label: root.rotulo;
+    accessible-checked: root.ativa;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    foco := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == Key.Space || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: Tema.esp-sm;
+        padding-right: Tema.esp-sm;
+        alignment: start;
+
+        Text {
+            text: root.rotulo;
+            color: root.ativa
+                ? Tema.texto-primario
+                : (touch.has-hover || foco.has-focus ? Tema.texto-primario : Tema.texto-secundario);
+            font-size: Tema.fonte-md;
+            font-weight: root.ativa ? Tema.peso-semibold : Tema.peso-medio;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+            min-width: 0px;
+        }
+    }
+}
+
+export component EscolhaDupla inherits Rectangle {
+    in property <string> opcao-a;
+    in property <string> opcao-b;
+    in property <bool> selecionada-b: false;
+    in property <string> dica-acessivel: "";
+    callback alterado(bool);
+
+    height: 36px;
+    border-radius: Tema.raio-md;
+    background: Tema.superficie-sutil;
+    border-width: 1px;
+    border-color: Tema.divisor;
+
+    HorizontalLayout {
+        padding: 3px;
+        spacing: 3px;
+
+        // Opcao A (false)
+        btn-a := Rectangle {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            border-radius: Tema.raio-sm;
+            background: !root.selecionada-b
+                ? Tema.superficie-ativa
+                : touch-a.pressed
+                    ? Tema.superficie-ativa
+                    : touch-a.has-hover
+                        ? Tema.superficie-hover
+                        : transparent;
+            border-width: foco-a.has-focus ? 1px : 0px;
+            border-color: Tema.foco-borda;
+
+            accessible-role: checkbox;
+            accessible-label: root.dica-acessivel != "" ? "\{root.dica-acessivel}: \{root.opcao-a}" : root.opcao-a;
+            accessible-checked: !root.selecionada-b;
+            accessible-action-default => {
+                if (root.selecionada-b) {
+                    root.alterado(false);
+                }
+            }
+
+            foco-a := FocusScope {
+                key-pressed(event) => {
+                    if (event.text == Key.Return || event.text == Key.Space || event.text == " ") {
+                        if (root.selecionada-b) {
+                            root.alterado(false);
+                        }
+                        return accept;
+                    }
+                    if (event.text == Key.RightArrow) {
+                        foco-b.focus();
+                        if (!root.selecionada-b) {
+                            root.alterado(true);
+                        }
+                        return accept;
+                    }
+                    return reject;
+                }
+            }
+
+            touch-a := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    if (root.selecionada-b) {
+                        root.alterado(false);
+                    }
+                }
+            }
+
+            Text {
+                text: root.opcao-a;
+                color: !root.selecionada-b ? Tema.texto-primario : Tema.texto-secundario;
+                font-size: Tema.fonte-sm;
+                font-weight: !root.selecionada-b ? Tema.peso-semibold : Tema.peso-medio;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+
+        // Opcao B (true)
+        btn-b := Rectangle {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            border-radius: Tema.raio-sm;
+            background: root.selecionada-b
+                ? Tema.superficie-ativa
+                : touch-b.pressed
+                    ? Tema.superficie-ativa
+                    : touch-b.has-hover
+                        ? Tema.superficie-hover
+                        : transparent;
+            border-width: foco-b.has-focus ? 1px : 0px;
+            border-color: Tema.foco-borda;
+
+            accessible-role: checkbox;
+            accessible-label: root.dica-acessivel != "" ? "\{root.dica-acessivel}: \{root.opcao-b}" : root.opcao-b;
+            accessible-checked: root.selecionada-b;
+            accessible-action-default => {
+                if (!root.selecionada-b) {
+                    root.alterado(true);
+                }
+            }
+
+            foco-b := FocusScope {
+                key-pressed(event) => {
+                    if (event.text == Key.Return || event.text == Key.Space || event.text == " ") {
+                        if (!root.selecionada-b) {
+                            root.alterado(true);
+                        }
+                        return accept;
+                    }
+                    if (event.text == Key.LeftArrow) {
+                        foco-a.focus();
+                        if (root.selecionada-b) {
+                            root.alterado(false);
+                        }
+                        return accept;
+                    }
+                    return reject;
+                }
+            }
+
+            touch-b := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    if (!root.selecionada-b) {
+                        root.alterado(true);
+                    }
+                }
+            }
+
+            Text {
+                text: root.opcao-b;
+                color: root.selecionada-b ? Tema.texto-primario : Tema.texto-secundario;
+                font-size: Tema.fonte-sm;
+                font-weight: root.selecionada-b ? Tema.peso-semibold : Tema.peso-medio;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+}
+
+export component SeletorOpcoes inherits Rectangle {
+    in property <[string]> opcoes;
+    in property <int> indice-atual: -1;
+    in property <bool> incluir-padrao: false;
+    in property <string> texto-padrao: "Padrão";
+    in property <string> dica-acessivel: "Selecionar opção";
+    in property <bool> enabled: true;
+    callback selecionado(int);
+
+    property <bool> tem-opcoes: root.incluir-padrao || root.opcoes.length > 0;
+    property <string> rotulo-atual: (root.indice-atual >= 0 && root.indice-atual < root.opcoes.length)
+        ? root.opcoes[root.indice-atual]
+        : root.texto-padrao;
+
+    height: 36px;
+    border-radius: Tema.raio-md;
+    background: !root.enabled
+        ? Tema.superficie-sutil
+        : touch.pressed
+            ? Tema.superficie-ativa
+            : touch.has-hover
+                ? Tema.superficie-hover
+                : Tema.superficie;
+    border-width: 1px;
+    border-color: foco.has-focus ? Tema.foco-borda : Tema.divisor;
+
+    accessible-role: combobox;
+    accessible-label: "\{root.dica-acessivel}: \{root.rotulo-atual}";
+    accessible-enabled: root.enabled && root.tem-opcoes;
+    accessible-action-default => {
+        if (root.enabled && root.tem-opcoes) {
+            popup.show();
+        }
+    }
+
+    popup := PopupWindow {
+        x: 0px;
+        y: root.height + 4px;
+        width: max(root.width, 200px);
+
+        Rectangle {
+            border-radius: Tema.raio-md;
+            background: Tema.superficie;
+            border-width: 1px;
+            border-color: Tema.divisor;
+            clip: true;
+
+            Flickable {
+                height: min(240px, lista-opcoes.preferred-height);
+                content-width: self.width;
+                content-height: lista-opcoes.preferred-height;
+
+                lista-opcoes := VerticalLayout {
+                    width: parent.content-width;
+                    padding: Tema.esp-xxs;
+                    spacing: 2px;
+
+                    if root.incluir-padrao : HorizontalLayout {
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 32px;
+                            border-radius: Tema.raio-sm;
+                            background: touch-padrao.pressed
+                                ? Tema.superficie-ativa
+                                : (touch-padrao.has-hover || root.indice-atual < 0 ? Tema.superficie-hover : transparent);
+
+                            accessible-role: list-item;
+                            accessible-label: root.texto-padrao;
+
+                            touch-padrao := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.selecionado(-1);
+                                    popup.close();
+                                }
+                            }
+
+                            HorizontalLayout {
+                                padding-left: Tema.esp-sm;
+                                padding-right: Tema.esp-sm;
+
+                                Text {
+                                    text: root.texto-padrao;
+                                    color: root.indice-atual < 0 ? Tema.texto-primario : Tema.texto-secundario;
+                                    font-size: Tema.fonte-sm;
+                                    font-weight: root.indice-atual < 0 ? Tema.peso-semibold : Tema.peso-regular;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                    horizontal-stretch: 1;
+                                    min-width: 0px;
+                                }
+                            }
+                        }
+                    }
+
+                    for item[idx] in root.opcoes : HorizontalLayout {
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 32px;
+                            border-radius: Tema.raio-sm;
+                            background: item-touch.pressed
+                                ? Tema.superficie-ativa
+                                : (item-touch.has-hover || idx == root.indice-atual ? Tema.superficie-hover : transparent);
+
+                            accessible-role: list-item;
+                            accessible-label: item;
+
+                            item-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.selecionado(idx);
+                                    popup.close();
+                                }
+                            }
+
+                            HorizontalLayout {
+                                padding-left: Tema.esp-sm;
+                                padding-right: Tema.esp-sm;
+
+                                Text {
+                                    text: item;
+                                    color: idx == root.indice-atual ? Tema.texto-primario : Tema.texto-secundario;
+                                    font-size: Tema.fonte-sm;
+                                    font-weight: idx == root.indice-atual ? Tema.peso-semibold : Tema.peso-regular;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                    horizontal-stretch: 1;
+                                    min-width: 0px;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    foco := FocusScope {
+        enabled: root.enabled && root.tem-opcoes;
+        key-pressed(event) => {
+            if (root.enabled && root.tem-opcoes && (event.text == Key.Return || event.text == Key.Space || event.text == " " || event.text == Key.DownArrow)) {
+                popup.show();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled && root.tem-opcoes;
+        mouse-cursor: (root.enabled && root.tem-opcoes) ? pointer : default;
+        clicked => { popup.show(); }
+    }
+
+    HorizontalLayout {
+        padding-left: Tema.esp-sm;
+        padding-right: Tema.esp-sm;
+        spacing: Tema.esp-xs;
+
+        Text {
+            text: root.rotulo-atual;
+            color: (root.enabled && root.tem-opcoes) ? Tema.texto-primario : Tema.texto-desabilitado;
+            font-size: Tema.fonte-md;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+            min-width: 0px;
+        }
+
+        VerticalLayout {
+            alignment: center;
+            IconeSetaBaixo {
+                cor: (root.enabled && root.tem-opcoes) ? Tema.texto-secundario : Tema.texto-desabilitado;
+            }
+        }
+    }
+}
+
+export component CampoSenha inherits Rectangle {
+    in-out property <string> texto: "";
+    in property <string> placeholder: "Cole sua chave aqui";
+    in property <string> dica-acessivel: "Chave de API";
+    out property <bool> focado: entrada.has-focus;
+    callback enviado();
+    callback foco-alterado(bool);
+
+    property <bool> mostrar: false;
+
+    changed focado => {
+        root.foco-alterado(root.focado);
+    }
+
+    height: 36px;
+    border-radius: Tema.raio-md;
+    background: Tema.superficie;
+    border-width: 1px;
+    border-color: entrada.has-focus ? Tema.foco-borda : Tema.divisor;
+
+    HorizontalLayout {
+        padding-left: Tema.esp-sm;
+        padding-right: 4px;
+        spacing: Tema.esp-xxs;
+
+        Rectangle {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            clip: true;
+
+            TouchArea {
+                clicked => { entrada.focus(); }
+            }
+
+            entrada := TextInput {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                text <=> root.texto;
+                single-line: true;
+                input-type: root.mostrar ? InputType.text : InputType.password;
+                color: Tema.texto-primario;
+                font-size: Tema.fonte-md;
+                vertical-alignment: center;
+                selection-background-color: Tema.superficie-ativa;
+                selection-foreground-color: Tema.texto-primario;
+                accessible-label: root.dica-acessivel;
+                accepted => { root.enviado(); }
+            }
+
+            if root.texto == "" : Text {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                text: root.placeholder;
+                color: Tema.texto-apagado;
+                font-size: Tema.fonte-md;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+
+        // Botao mostrar/ocultar chave
+        VerticalLayout {
+            alignment: center;
+
+            btn-olho := Rectangle {
+                width: 28px;
+                height: 28px;
+                border-radius: Tema.raio-sm;
+                background: olho-touch.pressed
+                    ? Tema.superficie-ativa
+                    : olho-touch.has-hover
+                        ? Tema.superficie-hover
+                        : transparent;
+                border-width: olho-foco.has-focus ? 1px : 0px;
+                border-color: Tema.foco-borda;
+
+                accessible-role: button;
+                accessible-label: root.mostrar ? "Ocultar chave" : "Mostrar chave";
+                accessible-action-default => {
+                    root.mostrar = !root.mostrar;
+                }
+
+                olho-foco := FocusScope {
+                    key-pressed(event) => {
+                        if (event.text == Key.Return || event.text == Key.Space || event.text == " ") {
+                            root.mostrar = !root.mostrar;
+                            return accept;
+                        }
+                        return reject;
+                    }
+                }
+
+                olho-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.mostrar = !root.mostrar; }
+                }
+
+                HorizontalLayout {
+                    alignment: center;
+                    VerticalLayout {
+                        alignment: center;
+                        if !root.mostrar : IconeOlho {
+                            cor: olho-touch.has-hover || olho-foco.has-focus ? Tema.texto-primario : Tema.texto-secundario;
+                        }
+                        if root.mostrar : IconeOlhoFechado {
+                            cor: olho-touch.has-hover || olho-foco.has-focus ? Tema.texto-primario : Tema.texto-secundario;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component CampoTextoLongo inherits Rectangle {
+    in-out property <string> texto: "";
+    in property <string> placeholder: "";
+    in property <string> dica-acessivel: "Campo de texto";
+    in property <length> altura: 220px;
+    out property <bool> focado: entrada.has-focus;
+    callback foco-alterado(bool);
+
+    changed focado => {
+        root.foco-alterado(root.focado);
+    }
+
+    height: root.altura;
+    border-radius: Tema.raio-md;
+    background: Tema.superficie;
+    border-width: 1px;
+    border-color: entrada.has-focus ? Tema.foco-borda : Tema.divisor;
+
+    TouchArea {
+        clicked => { entrada.focus(); }
+    }
+
+    Flickable {
+        x: Tema.esp-sm;
+        y: Tema.esp-sm;
+        width: max(0px, parent.width - Tema.esp-sm * 2);
+        height: max(0px, parent.height - Tema.esp-sm * 2);
+        content-width: self.width;
+        content-height: max(self.height, entrada.preferred-height);
+
+        entrada := TextInput {
+            x: 0px;
+            y: 0px;
+            width: parent.content-width;
+            height: parent.content-height;
+            text <=> root.texto;
+            single-line: false;
+            wrap: word-wrap;
+            color: Tema.texto-primario;
+            font-size: Tema.fonte-md;
+            selection-background-color: Tema.superficie-ativa;
+            selection-foreground-color: Tema.texto-primario;
+            accessible-label: root.dica-acessivel;
+        }
+    }
+
+    if root.texto == "" && root.placeholder != "" : Text {
+        x: Tema.esp-sm;
+        y: Tema.esp-sm;
+        width: max(0px, parent.width - Tema.esp-sm * 2);
+        text: root.placeholder;
+        color: Tema.texto-apagado;
+        font-size: Tema.fonte-md;
+        wrap: word-wrap;
+    }
+}

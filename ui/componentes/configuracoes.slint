@@ -1,0 +1,886 @@
+// Tela de configuracoes em tela cheia com abas laterais: Agentes, Audio, Arquivos, Produtor e Sobre.
+
+import { ScrollView, AboutSlint } from "std-widgets.slint";
+import { Api, Provider } from "../api.slint";
+import { Tema } from "tema.slint";
+import { BotaoAcao } from "controles.slint";
+import { IconeSetaBaixo } from "icones.slint";
+import {
+    IconeFechar,
+    DivisorHorizontal,
+    AbaLateral,
+    EscolhaDupla,
+    SeletorOpcoes,
+    CampoSenha,
+    CampoTextoLongo,
+} from "formularios.slint";
+
+component SeletorAgenteInicial inherits Rectangle {
+    property <bool> tem-valido: Api.providers.length > 0 && Api.agent-index >= 0 && Api.agent-index < Api.providers.length;
+    property <string> rotulo-atual: root.tem-valido ? Api.providers[Api.agent-index].name : "Nenhum agente disponível";
+
+    height: 36px;
+    border-radius: Tema.raio-md;
+    background: Api.providers.length == 0
+        ? Tema.superficie-sutil
+        : touch.pressed
+            ? Tema.superficie-ativa
+            : touch.has-hover
+                ? Tema.superficie-hover
+                : Tema.superficie;
+    border-width: 1px;
+    border-color: foco.has-focus ? Tema.foco-borda : Tema.divisor;
+
+    accessible-role: combobox;
+    accessible-label: "Agente inicial: \{root.rotulo-atual}";
+    accessible-enabled: Api.providers.length > 0;
+    accessible-action-default => {
+        if (Api.providers.length > 0) {
+            popup.show();
+        }
+    }
+
+    popup := PopupWindow {
+        x: 0px;
+        y: root.height + 4px;
+        width: max(root.width, 220px);
+
+        Rectangle {
+            border-radius: Tema.raio-md;
+            background: Tema.superficie;
+            border-width: 1px;
+            border-color: Tema.divisor;
+
+            VerticalLayout {
+                padding: Tema.esp-xxs;
+                spacing: 2px;
+
+                for prov[idx] in Api.providers : HorizontalLayout {
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        height: 32px;
+                        border-radius: Tema.raio-sm;
+                        background: item-touch.pressed
+                            ? Tema.superficie-ativa
+                            : (item-touch.has-hover || idx == Api.agent-index ? Tema.superficie-hover : transparent);
+
+                        accessible-role: list-item;
+                        accessible-label: "\{prov.name} (\{prov.company})";
+
+                        item-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                Api.agent-index = idx;
+                                Api.agent-changed(idx);
+                                popup.close();
+                            }
+                        }
+
+                        HorizontalLayout {
+                            padding-left: Tema.esp-sm;
+                            padding-right: Tema.esp-sm;
+                            spacing: Tema.esp-xs;
+
+                            Text {
+                                text: prov.name;
+                                color: idx == Api.agent-index ? Tema.texto-primario : Tema.texto-secundario;
+                                font-size: Tema.fonte-sm;
+                                font-weight: idx == Api.agent-index ? Tema.peso-semibold : Tema.peso-regular;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                horizontal-stretch: 1;
+                                min-width: 0px;
+                            }
+
+                            Text {
+                                text: prov.company;
+                                color: Tema.texto-apagado;
+                                font-size: Tema.fonte-xs;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    foco := FocusScope {
+        enabled: Api.providers.length > 0;
+        key-pressed(event) => {
+            if (Api.providers.length > 0 && (event.text == Key.Return || event.text == Key.Space || event.text == " " || event.text == Key.DownArrow)) {
+                popup.show();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: Api.providers.length > 0;
+        mouse-cursor: Api.providers.length > 0 ? pointer : default;
+        clicked => { popup.show(); }
+    }
+
+    HorizontalLayout {
+        padding-left: Tema.esp-sm;
+        padding-right: Tema.esp-sm;
+        spacing: Tema.esp-xs;
+
+        Text {
+            text: root.rotulo-atual;
+            color: Api.providers.length > 0 ? Tema.texto-primario : Tema.texto-desabilitado;
+            font-size: Tema.fonte-md;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+            min-width: 0px;
+        }
+
+        VerticalLayout {
+            alignment: center;
+            IconeSetaBaixo {
+                cor: Api.providers.length > 0 ? Tema.texto-secundario : Tema.texto-desabilitado;
+            }
+        }
+    }
+}
+
+component BlocoProvedor inherits VerticalLayout {
+    in property <int> indice;
+    in property <Provider> prov;
+    callback foco-alterado(bool);
+
+    property <string> chave-digitada: "";
+
+    function salvar-chave() {
+        if (root.chave-digitada != "") {
+            Api.save-key(root.indice, root.chave-digitada);
+            root.chave-digitada = "";
+        }
+    }
+
+    spacing: Tema.esp-sm;
+
+    // Nome e empresa
+    HorizontalLayout {
+        spacing: Tema.esp-xs;
+        alignment: start;
+
+        Text {
+            text: root.prov.name;
+            color: Tema.texto-primario;
+            font-size: Tema.fonte-lg;
+            font-weight: Tema.peso-semibold;
+            vertical-alignment: center;
+        }
+
+        if root.prov.company != "" : Text {
+            text: root.prov.company;
+            color: Tema.texto-apagado;
+            font-size: Tema.fonte-sm;
+            vertical-alignment: center;
+        }
+    }
+
+    // Modo de uso: Limite da assinatura ou Chave de API
+    VerticalLayout {
+        spacing: 6px;
+
+        EscolhaDupla {
+            max-width: 380px;
+            opcao-a: "Limite da assinatura";
+            opcao-b: "Chave de API";
+            selecionada-b: root.prov.use-api;
+            dica-acessivel: "Modo de conexão de \{root.prov.name}";
+            alterado(usar-api) => {
+                if (!usar-api) {
+                    root.foco-alterado(false);
+                }
+                Api.set-provider-api(root.indice, usar-api);
+            }
+        }
+
+        Text {
+            text: "Limite da assinatura: usa o plano que você já paga, pela conta conectada neste computador.";
+            color: !root.prov.use-api ? Tema.texto-secundario : Tema.texto-apagado;
+            font-size: Tema.fonte-xs;
+            wrap: word-wrap;
+        }
+
+        Text {
+            text: "Chave de API: cobra por uso direto na sua conta do provedor.";
+            color: root.prov.use-api ? Tema.texto-secundario : Tema.texto-apagado;
+            font-size: Tema.fonte-xs;
+            wrap: word-wrap;
+        }
+    }
+
+    // Configuracao da Assinatura
+    if !root.prov.use-api : VerticalLayout {
+        spacing: Tema.esp-xs;
+
+        if !root.prov.installed : Text {
+            text: "O programa deste agente ainda não está instalado neste computador.";
+            color: Tema.erro-texto;
+            font-size: Tema.fonte-sm;
+            wrap: word-wrap;
+        }
+
+        if root.prov.installed : HorizontalLayout {
+            spacing: Tema.esp-sm;
+            alignment: start;
+
+            BotaoAcao {
+                texto: "Entrar";
+                dica-acessivel: "Entrar na conta de \{root.prov.name}";
+                clicked => { Api.login-provider(root.indice); }
+            }
+
+            Text {
+                text: "Abre a janela de login da conta neste computador.";
+                color: Tema.texto-apagado;
+                font-size: Tema.fonte-xs;
+                vertical-alignment: center;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+                min-width: 0px;
+            }
+        }
+    }
+
+    // Configuracao da Chave de API
+    if root.prov.use-api : VerticalLayout {
+        spacing: Tema.esp-xs;
+
+        if root.prov.has-key : HorizontalLayout {
+            spacing: Tema.esp-sm;
+            alignment: start;
+
+            Text {
+                text: root.prov.key-hint != ""
+                    ? "Chave salva (\{root.prov.key-hint})"
+                    : "Chave salva";
+                color: Tema.texto-secundario;
+                font-size: Tema.fonte-sm;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+                min-width: 0px;
+            }
+
+            BotaoAcao {
+                texto: "Remover";
+                dica-acessivel: "Remover chave de \{root.prov.name}";
+                clicked => { Api.remove-key(root.indice); }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Tema.esp-xs;
+            alignment: stretch;
+
+            CampoSenha {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                texto <=> root.chave-digitada;
+                placeholder: root.prov.has-key ? "Trocar chave de API" : "Cole sua chave de API";
+                dica-acessivel: "Chave de API de \{root.prov.name}";
+                enviado => { root.salvar-chave(); }
+                foco-alterado(f) => { root.foco-alterado(f); }
+            }
+
+            BotaoAcao {
+                texto: "Salvar";
+                dica-acessivel: "Salvar chave de \{root.prov.name}";
+                enabled: root.chave-digitada != "";
+                clicked => { root.salvar-chave(); }
+            }
+        }
+
+        Text {
+            text: "A chave fica guardada no Windows, só na sua conta.";
+            color: Tema.texto-apagado;
+            font-size: Tema.fonte-xs;
+            wrap: word-wrap;
+        }
+    }
+
+    // Modelo e teste (nos dois modos)
+    VerticalLayout {
+        spacing: 6px;
+
+        Text {
+            text: "Modelo";
+            color: Tema.texto-secundario;
+            font-size: Tema.fonte-sm;
+            font-weight: Tema.peso-medio;
+        }
+
+        HorizontalLayout {
+            spacing: Tema.esp-sm;
+            alignment: stretch;
+
+            SeletorOpcoes {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                max-width: 340px;
+                opcoes: root.prov.models;
+                indice-atual: root.prov.model-index;
+                incluir-padrao: true;
+                texto-padrao: "Padrão";
+                dica-acessivel: "Modelo de \{root.prov.name}";
+                selecionado(idx) => { Api.set-model(root.indice, idx); }
+            }
+
+            BotaoAcao {
+                texto: root.prov.testing ? "Testando..." : "Testar";
+                dica-acessivel: "Testar conexão com \{root.prov.name}";
+                enabled: !root.prov.testing;
+                clicked => { Api.test-provider(root.indice); }
+            }
+
+            Rectangle { horizontal-stretch: 1; }
+        }
+
+        if root.prov.status != "" : Text {
+            text: root.prov.status;
+            color: root.prov.status-is-error ? Tema.erro-texto : Tema.texto-secundario;
+            font-size: Tema.fonte-sm;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component TelaConfiguracoes inherits Rectangle {
+    out property <bool> campo-focado: root.aba-atual == 0
+        ? root.provedor-focado >= 0
+        : (root.aba-atual == 3 ? root.produtor-focado : false);
+
+    property <int> aba-atual: 0;
+    property <int> provedor-focado: -1;
+    property <bool> produtor-focado: false;
+
+    property <string> rascunho-produtor: Api.producer-prompt;
+    property <string> prompt-servidor: Api.producer-prompt;
+
+    changed prompt-servidor => {
+        root.rascunho-produtor = root.prompt-servidor;
+    }
+
+    background: Tema.fundo-base;
+
+    // Bloqueia cliques para baixo
+    TouchArea {}
+
+    FocusScope {
+        width: 100%;
+        height: 100%;
+
+        capture-key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                Api.settings-open = false;
+                return accept;
+            }
+            return reject;
+        }
+
+        VerticalLayout {
+            spacing: 0px;
+
+            // Cabecalho superior com titulo e botao Fechar
+            Rectangle {
+                height: 60px;
+                background: Tema.fundo-base;
+
+                HorizontalLayout {
+                    padding-left: Tema.esp-lg;
+                    padding-right: Tema.esp-lg;
+                    spacing: Tema.esp-md;
+                    alignment: stretch;
+
+                    Text {
+                        text: "Configurações";
+                        color: Tema.texto-primario;
+                        font-size: Tema.fonte-xl;
+                        font-weight: Tema.peso-semibold;
+                        vertical-alignment: center;
+                    }
+
+                    // O rodape do editor fica coberto por esta tela
+                    Text {
+                        text: Api.status;
+                        color: Api.status-is-error ? Tema.erro-texto : Tema.texto-secundario;
+                        font-size: Tema.fonte-sm;
+                        vertical-alignment: center;
+                        horizontal-alignment: right;
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                        wrap: word-wrap;
+                        overflow: elide;
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 0;
+                        BotaoAcao {
+                            horizontal-stretch: 0;
+                            texto: "Fechar";
+                            dica-acessivel: "Fechar configurações";
+                            clicked => { Api.settings-open = false; }
+
+                            VerticalLayout {
+                                alignment: center;
+                                IconeFechar { cor: Tema.texto-secundario; tamanho: 13px; }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    x: 0px;
+                    y: parent.height - 1px;
+                    width: parent.width;
+                    height: 1px;
+                    background: Tema.divisor;
+                }
+            }
+
+            // Corpo: abas a esquerda + conteudo rolavel a direita
+            HorizontalLayout {
+                vertical-stretch: 1;
+                spacing: 0px;
+
+                // Barra de abas a esquerda
+                Rectangle {
+                    width: 188px;
+                    background: Tema.fundo-sidebar;
+
+                    VerticalLayout {
+                        padding: Tema.esp-sm;
+                        spacing: Tema.esp-xxs;
+                        alignment: start;
+
+                        AbaLateral {
+                            rotulo: "Agentes";
+                            ativa: root.aba-atual == 0;
+                            clicked => {
+                                root.aba-atual = 0;
+                                root.produtor-focado = false;
+                            }
+                        }
+
+                        AbaLateral {
+                            rotulo: "Áudio";
+                            ativa: root.aba-atual == 1;
+                            clicked => {
+                                root.aba-atual = 1;
+                                root.provedor-focado = -1;
+                                root.produtor-focado = false;
+                            }
+                        }
+
+                        AbaLateral {
+                            rotulo: "Arquivos";
+                            ativa: root.aba-atual == 2;
+                            clicked => {
+                                root.aba-atual = 2;
+                                root.provedor-focado = -1;
+                                root.produtor-focado = false;
+                            }
+                        }
+
+                        AbaLateral {
+                            rotulo: "Produtor";
+                            ativa: root.aba-atual == 3;
+                            clicked => {
+                                root.aba-atual = 3;
+                                root.provedor-focado = -1;
+                            }
+                        }
+
+                        AbaLateral {
+                            rotulo: "Sobre";
+                            ativa: root.aba-atual == 4;
+                            clicked => {
+                                root.aba-atual = 4;
+                                root.provedor-focado = -1;
+                                root.produtor-focado = false;
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: 1px;
+                    background: Tema.divisor;
+                }
+
+                // Conteudo rolavel (largura de leitura ate ~720px)
+                scroll-config := ScrollView {
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    content-width: self.visible-width;
+                    content-height: conteudo-aba.preferred-height;
+
+                    conteudo-aba := HorizontalLayout {
+                        width: scroll-config.visible-width;
+                        padding-left: Tema.esp-xl;
+                        padding-right: Tema.esp-xl;
+                        padding-top: Tema.esp-lg;
+                        padding-bottom: Tema.esp-xl;
+                        alignment: start;
+
+                        VerticalLayout {
+                            width: min(720px, scroll-config.visible-width - Tema.esp-xl * 2);
+                            spacing: Tema.esp-lg;
+
+                            // --- ABA 0: AGENTES ---
+                            if root.aba-atual == 0 : VerticalLayout {
+                                spacing: Tema.esp-lg;
+
+                                VerticalLayout {
+                                    spacing: 6px;
+
+                                    Text {
+                                        text: "Agentes";
+                                        color: Tema.texto-primario;
+                                        font-size: Tema.fonte-lg;
+                                        font-weight: Tema.peso-semibold;
+                                    }
+
+                                    Text {
+                                        text: "Escolha quem vai conversar com você no chat e como conectar cada conta.";
+                                        color: Tema.texto-secundario;
+                                        font-size: Tema.fonte-md;
+                                        wrap: word-wrap;
+                                    }
+                                }
+
+                                // Agente inicial
+                                VerticalLayout {
+                                    spacing: 6px;
+
+                                    Text {
+                                        text: "Agente inicial";
+                                        color: Tema.texto-primario;
+                                        font-size: Tema.fonte-md;
+                                        font-weight: Tema.peso-medio;
+                                    }
+
+                                    Text {
+                                        text: "Qual agente já vem selecionado quando você abre o Musia.";
+                                        color: Tema.texto-apagado;
+                                        font-size: Tema.fonte-xs;
+                                        wrap: word-wrap;
+                                    }
+
+                                    SeletorAgenteInicial {
+                                        max-width: 340px;
+                                    }
+                                }
+
+                                DivisorHorizontal {}
+
+                                if Api.providers.length == 0 : Text {
+                                    text: "Nenhum agente configurado ainda.";
+                                    color: Tema.texto-secundario;
+                                    font-size: Tema.fonte-md;
+                                }
+
+                                // Um bloco por provedor, separado por espaco e linha fina
+                                for prov[idx] in Api.providers : VerticalLayout {
+                                    spacing: Tema.esp-lg;
+
+                                    BlocoProvedor {
+                                        indice: idx;
+                                        prov: prov;
+                                        foco-alterado(f) => {
+                                            if (f) {
+                                                root.provedor-focado = idx;
+                                            } else if (root.provedor-focado == idx) {
+                                                root.provedor-focado = -1;
+                                            }
+                                        }
+                                    }
+
+                                    if idx < Api.providers.length - 1 : DivisorHorizontal {}
+                                }
+                            }
+
+                            // --- ABA 1: AUDIO ---
+                            if root.aba-atual == 1 : VerticalLayout {
+                                spacing: Tema.esp-lg;
+
+                                VerticalLayout {
+                                    spacing: 6px;
+
+                                    Text {
+                                        text: "Áudio";
+                                        color: Tema.texto-primario;
+                                        font-size: Tema.fonte-lg;
+                                        font-weight: Tema.peso-semibold;
+                                    }
+
+                                    Text {
+                                        text: "Escolha por onde o som da sua música vai sair.";
+                                        color: Tema.texto-secundario;
+                                        font-size: Tema.fonte-md;
+                                        wrap: word-wrap;
+                                    }
+                                }
+
+                                VerticalLayout {
+                                    spacing: 6px;
+
+                                    Text {
+                                        text: "Saída de som";
+                                        color: Tema.texto-primario;
+                                        font-size: Tema.fonte-md;
+                                        font-weight: Tema.peso-medio;
+                                    }
+
+                                    SeletorOpcoes {
+                                        max-width: 420px;
+                                        opcoes: Api.audio-outputs;
+                                        indice-atual: Api.audio-output-index;
+                                        incluir-padrao: false;
+                                        texto-padrao: "Nenhuma saída encontrada";
+                                        dica-acessivel: "Saída de som";
+                                        enabled: Api.audio-outputs.length > 0;
+                                        selecionado(idx) => { Api.set-audio-output(idx); }
+                                    }
+                                }
+                            }
+
+                            // --- ABA 2: ARQUIVOS ---
+                            if root.aba-atual == 2 : VerticalLayout {
+                                spacing: Tema.esp-lg;
+
+                                VerticalLayout {
+                                    spacing: 6px;
+
+                                    Text {
+                                        text: "Arquivos";
+                                        color: Tema.texto-primario;
+                                        font-size: Tema.fonte-lg;
+                                        font-weight: Tema.peso-semibold;
+                                    }
+
+                                    Text {
+                                        text: "Defina onde suas músicas ficam guardadas e como elas são exportadas.";
+                                        color: Tema.texto-secundario;
+                                        font-size: Tema.fonte-md;
+                                        wrap: word-wrap;
+                                    }
+                                }
+
+                                // Pasta das musicas
+                                VerticalLayout {
+                                    spacing: 6px;
+
+                                    Text {
+                                        text: "Pasta das músicas";
+                                        color: Tema.texto-primario;
+                                        font-size: Tema.fonte-md;
+                                        font-weight: Tema.peso-medio;
+                                    }
+
+                                    Text {
+                                        text: "Pasta usada por padrão ao salvar ou abrir seus projetos.";
+                                        color: Tema.texto-apagado;
+                                        font-size: Tema.fonte-xs;
+                                        wrap: word-wrap;
+                                    }
+
+                                    HorizontalLayout {
+                                        spacing: Tema.esp-xs;
+                                        alignment: stretch;
+
+                                        Rectangle {
+                                            horizontal-stretch: 1;
+                                            min-width: 0px;
+                                            height: 36px;
+                                            border-radius: Tema.raio-md;
+                                            background: Tema.superficie-sutil;
+                                            border-width: 1px;
+                                            border-color: Tema.divisor;
+
+                                            HorizontalLayout {
+                                                padding-left: Tema.esp-sm;
+                                                padding-right: Tema.esp-sm;
+
+                                                Text {
+                                                    text: Api.songs-folder != "" ? Api.songs-folder : "Nenhuma pasta escolhida";
+                                                    color: Api.songs-folder != "" ? Tema.texto-primario : Tema.texto-apagado;
+                                                    font-size: Tema.fonte-sm;
+                                                    vertical-alignment: center;
+                                                    overflow: elide;
+                                                    horizontal-stretch: 1;
+                                                    min-width: 0px;
+                                                }
+                                            }
+                                        }
+
+                                        BotaoAcao {
+                                            texto: "Escolher pasta";
+                                            dica-acessivel: "Escolher pasta das músicas";
+                                            clicked => { Api.choose-songs-folder(); }
+                                        }
+                                    }
+                                }
+
+                                DivisorHorizontal {}
+
+                                // Formato de exportacao
+                                VerticalLayout {
+                                    spacing: 6px;
+
+                                    Text {
+                                        text: "Formato de exportação";
+                                        color: Tema.texto-primario;
+                                        font-size: Tema.fonte-md;
+                                        font-weight: Tema.peso-medio;
+                                    }
+
+                                    Text {
+                                        text: "Formato do arquivo de áudio gerado ao exportar a música pronta.";
+                                        color: Tema.texto-apagado;
+                                        font-size: Tema.fonte-xs;
+                                        wrap: word-wrap;
+                                    }
+
+                                    SeletorOpcoes {
+                                        max-width: 340px;
+                                        opcoes: Api.export-formats;
+                                        indice-atual: Api.export-format-index;
+                                        incluir-padrao: false;
+                                        texto-padrao: "Padrão";
+                                        dica-acessivel: "Formato de exportação";
+                                        enabled: Api.export-formats.length > 0;
+                                        selecionado(idx) => { Api.set-export-format(idx); }
+                                    }
+                                }
+                            }
+
+                            // --- ABA 3: PRODUTOR ---
+                            if root.aba-atual == 3 : VerticalLayout {
+                                spacing: Tema.esp-md;
+
+                                VerticalLayout {
+                                    spacing: 6px;
+
+                                    Text {
+                                        text: "Produtor";
+                                        color: Tema.texto-primario;
+                                        font-size: Tema.fonte-lg;
+                                        font-weight: Tema.peso-semibold;
+                                    }
+
+                                    Text {
+                                        text: "Este texto define o jeito como o agente conversa e trabalha com você nas suas músicas.";
+                                        color: Tema.texto-secundario;
+                                        font-size: Tema.fonte-md;
+                                        wrap: word-wrap;
+                                    }
+                                }
+
+                                campo-produtor := CampoTextoLongo {
+                                    texto <=> root.rascunho-produtor;
+                                    placeholder: "Escreva instruções sobre como o agente deve conversar e produzir com você...";
+                                    dica-acessivel: "Instruções do produtor";
+                                    altura: 240px;
+                                    foco-alterado(f) => { root.produtor-focado = f; }
+                                }
+
+                                HorizontalLayout {
+                                    spacing: Tema.esp-sm;
+                                    alignment: start;
+
+                                    BotaoAcao {
+                                        texto: "Salvar";
+                                        dica-acessivel: "Salvar instruções do produtor";
+                                        primario: true;
+                                        enabled: root.rascunho-produtor != Api.producer-prompt;
+                                        clicked => { Api.save-producer-prompt(root.rascunho-produtor); }
+                                    }
+
+                                    BotaoAcao {
+                                        texto: "Restaurar padrão";
+                                        dica-acessivel: "Restaurar instruções padrão do produtor";
+                                        clicked => { Api.reset-producer-prompt(); }
+                                    }
+                                }
+
+                                Text {
+                                    text: "As alterações valem para conversas novas.";
+                                    color: Tema.texto-apagado;
+                                    font-size: Tema.fonte-xs;
+                                    wrap: word-wrap;
+                                }
+                            }
+
+                            // --- ABA 4: SOBRE ---
+                            if root.aba-atual == 4 : VerticalLayout {
+                                spacing: Tema.esp-lg;
+
+                                VerticalLayout {
+                                    spacing: 4px;
+
+                                    Text {
+                                        text: "Musia";
+                                        color: Tema.texto-primario;
+                                        font-size: Tema.fonte-xl;
+                                        font-weight: Tema.peso-semibold;
+                                    }
+
+                                    Text {
+                                        text: Api.version != "" ? "Versão \{Api.version}" : "Versão em desenvolvimento";
+                                        color: Tema.texto-secundario;
+                                        font-size: Tema.fonte-md;
+                                    }
+                                }
+
+                                DivisorHorizontal {}
+
+                                VerticalLayout {
+                                    spacing: Tema.esp-sm;
+
+                                    Text {
+                                        text: "Créditos";
+                                        color: Tema.texto-primario;
+                                        font-size: Tema.fonte-md;
+                                        font-weight: Tema.peso-medio;
+                                    }
+
+                                    Text {
+                                        text: "Motor de áudio e desenho do editor: SoundCraft, da comunidade ArtCraft (MIT ou Apache 2.0)";
+                                        color: Tema.texto-secundario;
+                                        font-size: Tema.fonte-sm;
+                                        wrap: word-wrap;
+                                    }
+
+                                    Text {
+                                        text: "Interface feita com Slint";
+                                        color: Tema.texto-secundario;
+                                        font-size: Tema.fonte-sm;
+                                        wrap: word-wrap;
+                                    }
+
+                                    HorizontalLayout {
+                                        padding-top: Tema.esp-xs;
+                                        alignment: start;
+
+                                        AboutSlint {
+                                            width: 128px;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

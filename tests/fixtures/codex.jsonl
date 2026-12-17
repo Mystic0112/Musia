@@ -1,0 +1,6 @@
+{"type":"thread.started","thread_id":"00000000-0000-4000-8000-000000000002"}
+{"type":"turn.started"}
+{"type":"item.started","item":{"id":"item_0","type":"mcp_tool_call","server":"musia","tool":"inspect_session","arguments":{},"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_0","type":"mcp_tool_call","server":"musia","tool":"inspect_session","arguments":{},"status":"completed","result":{"content":[{"type":"text","text":"{\"tracks\":[]}"}]}}}
+{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"Não há faixas abertas."}}
+{"type":"turn.completed","usage":{"input_tokens":128,"cached_input_tokens":0,"output_tokens":20}}

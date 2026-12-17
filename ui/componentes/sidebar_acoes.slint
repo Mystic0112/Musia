@@ -1,0 +1,118 @@
+// Sidebar esquerda estreita com as acoes de projeto, audio e historico.
+
+import { Api } from "../api.slint";
+import { Tema } from "tema.slint";
+import { BotaoSidebar } from "controles.slint";
+import {
+    IconeNovo,
+    IconeAbrir,
+    IconeSalvar,
+    IconeImportar,
+    IconeExportar,
+    IconeDesfazer,
+    IconeRefazer,
+    IconeConfiguracoes,
+} from "icones.slint";
+
+export component SidebarAcoes inherits Rectangle {
+    width: Tema.largura-sidebar-acoes;
+    background: Tema.fundo-sidebar;
+
+    VerticalLayout {
+        padding-top: Tema.esp-lg;
+        padding-bottom: Tema.esp-md;
+        padding-left: Tema.esp-xs;
+        padding-right: Tema.esp-xs;
+        spacing: Tema.esp-xxs;
+
+        // Identidade discreta
+        HorizontalLayout {
+            padding-left: Tema.esp-sm;
+            padding-right: Tema.esp-sm;
+            padding-bottom: Tema.esp-md;
+
+            Text {
+                text: "Musia";
+                color: Tema.texto-primario;
+                font-size: Tema.fonte-lg;
+                font-weight: Tema.peso-semibold;
+                overflow: elide;
+            }
+        }
+
+        // Projeto
+        btn-novo := BotaoSidebar {
+            rotulo: "Nova música";
+            enabled: !Api.busy;
+            clicked => { Api.new-song(); }
+            IconeNovo { cor: btn-novo.cor-conteudo; }
+        }
+
+        btn-abrir := BotaoSidebar {
+            rotulo: "Abrir";
+            enabled: !Api.busy;
+            clicked => { Api.open-song(); }
+            IconeAbrir { cor: btn-abrir.cor-conteudo; }
+        }
+
+        btn-salvar := BotaoSidebar {
+            rotulo: "Salvar";
+            dica-acessivel: Api.dirty ? "Salvar (alterações não salvas)" : "Salvar";
+            enabled: !Api.busy;
+            destaque-ponto: Api.dirty;
+            clicked => { Api.save-song(); }
+            IconeSalvar { cor: btn-salvar.cor-conteudo; }
+        }
+
+        // Respiro entre grupos
+        Rectangle { height: Tema.esp-md; }
+
+        // Audio
+        btn-importar := BotaoSidebar {
+            rotulo: "Importar áudio";
+            enabled: !Api.busy;
+            clicked => { Api.import-audio(); }
+            IconeImportar { cor: btn-importar.cor-conteudo; }
+        }
+
+        btn-exportar := BotaoSidebar {
+            rotulo: "Exportar";
+            enabled: !Api.busy;
+            clicked => { Api.export-song(); }
+            IconeExportar { cor: btn-exportar.cor-conteudo; }
+        }
+
+        // Respiro entre grupos
+        Rectangle { height: Tema.esp-md; }
+
+        // Historico
+        btn-desfazer := BotaoSidebar {
+            rotulo: "Desfazer";
+            enabled: !Api.busy && Api.can-undo;
+            clicked => { Api.undo(); }
+            IconeDesfazer { cor: btn-desfazer.cor-conteudo; }
+        }
+
+        btn-refazer := BotaoSidebar {
+            rotulo: "Refazer";
+            enabled: !Api.busy && Api.can-redo;
+            clicked => { Api.redo(); }
+            IconeRefazer { cor: btn-refazer.cor-conteudo; }
+        }
+
+        Rectangle { vertical-stretch: 1; }
+
+        Rectangle {
+            height: 1px;
+            background: Tema.divisor;
+        }
+
+        btn-config := BotaoSidebar {
+            rotulo: "Configurações";
+            dica-acessivel: "Abrir configurações";
+            enabled: true;
+            clicked => { Api.open-settings(); }
+            IconeConfiguracoes { cor: btn-config.cor-conteudo; }
+        }
+    }
+}
