@@ -1,4 +1,4 @@
-// Tela de configuracoes em tela cheia com abas laterais: Agentes, Audio, Arquivos, Produtor e Sobre.
+// Tela de configuracoes em painel arredondado com abas laterais: Agentes, Audio, Arquivos, Produtor e Sobre.
 
 import { ScrollView, AboutSlint } from "std-widgets.slint";
 import { Api, Provider } from "../api.slint";
@@ -19,7 +19,7 @@ component SeletorAgenteInicial inherits Rectangle {
     property <bool> tem-valido: Api.providers.length > 0 && Api.agent-index >= 0 && Api.agent-index < Api.providers.length;
     property <string> rotulo-atual: root.tem-valido ? Api.providers[Api.agent-index].name : "Nenhum agente disponível";
 
-    height: 36px;
+    height: 38px;
     border-radius: Tema.raio-md;
     background: Api.providers.length == 0
         ? Tema.superficie-sutil
@@ -29,7 +29,10 @@ component SeletorAgenteInicial inherits Rectangle {
                 ? Tema.superficie-hover
                 : Tema.superficie;
     border-width: 1px;
-    border-color: foco.has-focus ? Tema.foco-borda : Tema.divisor;
+    border-color: foco.has-focus ? Tema.foco-borda : Tema.borda-grupo;
+
+    animate background { duration: Tema.anim-rapida; easing: ease-out; }
+    animate border-color { duration: Tema.anim-rapida; easing: ease-out; }
 
     accessible-role: combobox;
     accessible-label: "Agente inicial: \{root.rotulo-atual}";
@@ -46,13 +49,16 @@ component SeletorAgenteInicial inherits Rectangle {
         width: max(root.width, 220px);
 
         Rectangle {
-            border-radius: Tema.raio-md;
-            background: Tema.superficie;
+            border-radius: Tema.raio-lg;
+            background: Tema.flutuante;
             border-width: 1px;
-            border-color: Tema.divisor;
+            border-color: Tema.borda-clara;
+            drop-shadow-blur: 24px;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-color: Tema.sombra;
 
             VerticalLayout {
-                padding: Tema.esp-xxs;
+                padding: 6px;
                 spacing: 2px;
 
                 for prov[idx] in Api.providers : HorizontalLayout {
@@ -62,7 +68,13 @@ component SeletorAgenteInicial inherits Rectangle {
                         border-radius: Tema.raio-sm;
                         background: item-touch.pressed
                             ? Tema.superficie-ativa
-                            : (item-touch.has-hover || idx == Api.agent-index ? Tema.superficie-hover : transparent);
+                            : idx == Api.agent-index
+                                ? Tema.modo-ativo
+                                : item-touch.has-hover
+                                    ? Tema.superficie-hover
+                                    : transparent;
+
+                        animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
                         accessible-role: list-item;
                         accessible-label: "\{prov.name} (\{prov.company})";
@@ -83,9 +95,9 @@ component SeletorAgenteInicial inherits Rectangle {
 
                             Text {
                                 text: prov.name;
-                                color: idx == Api.agent-index ? Tema.texto-primario : Tema.texto-secundario;
+                                color: idx == Api.agent-index ? Tema.modo-ativo-texto : Tema.texto-secundario;
                                 font-size: Tema.fonte-sm;
-                                font-weight: idx == Api.agent-index ? Tema.peso-semibold : Tema.peso-regular;
+                                font-weight: idx == Api.agent-index ? Tema.peso-medio : Tema.peso-regular;
                                 vertical-alignment: center;
                                 overflow: elide;
                                 horizontal-stretch: 1;
@@ -160,7 +172,7 @@ component BlocoProvedor inherits VerticalLayout {
         }
     }
 
-    spacing: Tema.esp-sm;
+    spacing: Tema.esp-md;
 
     // Nome e empresa
     HorizontalLayout {
@@ -177,7 +189,7 @@ component BlocoProvedor inherits VerticalLayout {
 
         if root.prov.company != "" : Text {
             text: root.prov.company;
-            color: Tema.texto-apagado;
+            color: Tema.texto-secundario;
             font-size: Tema.fonte-sm;
             vertical-alignment: center;
         }
@@ -185,7 +197,7 @@ component BlocoProvedor inherits VerticalLayout {
 
     // Modo de uso: Limite da assinatura ou Chave de API
     VerticalLayout {
-        spacing: 6px;
+        spacing: Tema.esp-xs;
 
         EscolhaDupla {
             max-width: 380px;
@@ -232,6 +244,7 @@ component BlocoProvedor inherits VerticalLayout {
             alignment: start;
 
             BotaoAcao {
+                height: 38px;
                 texto: "Entrar";
                 dica-acessivel: "Entrar na conta de \{root.prov.name}";
                 clicked => { Api.login-provider(root.indice); }
@@ -270,6 +283,7 @@ component BlocoProvedor inherits VerticalLayout {
             }
 
             BotaoAcao {
+                height: 38px;
                 texto: "Remover";
                 dica-acessivel: "Remover chave de \{root.prov.name}";
                 clicked => { Api.remove-key(root.indice); }
@@ -291,6 +305,7 @@ component BlocoProvedor inherits VerticalLayout {
             }
 
             BotaoAcao {
+                height: 38px;
                 texto: "Salvar";
                 dica-acessivel: "Salvar chave de \{root.prov.name}";
                 enabled: root.chave-digitada != "";
@@ -308,7 +323,7 @@ component BlocoProvedor inherits VerticalLayout {
 
     // Modelo e teste (nos dois modos)
     VerticalLayout {
-        spacing: 6px;
+        spacing: Tema.esp-xs;
 
         Text {
             text: "Modelo";
@@ -334,6 +349,7 @@ component BlocoProvedor inherits VerticalLayout {
             }
 
             BotaoAcao {
+                height: 38px;
                 texto: root.prov.testing ? "Testando..." : "Testar";
                 dica-acessivel: "Testar conexão com \{root.prov.name}";
                 enabled: !root.prov.testing;
@@ -368,7 +384,9 @@ export component TelaConfiguracoes inherits Rectangle {
         root.rascunho-produtor = root.prompt-servidor;
     }
 
-    background: Tema.fundo-base;
+    border-radius: Tema.raio-xl;
+    background: Tema.fundo-sidebar;
+    clip: true;
 
     // Bloqueia cliques para baixo
     TouchArea {}
@@ -390,8 +408,8 @@ export component TelaConfiguracoes inherits Rectangle {
 
             // Cabecalho superior com titulo e botao Fechar
             Rectangle {
-                height: 60px;
-                background: Tema.fundo-base;
+                height: 64px;
+                background: transparent;
 
                 HorizontalLayout {
                     padding-left: Tema.esp-lg;
@@ -438,9 +456,9 @@ export component TelaConfiguracoes inherits Rectangle {
                 }
 
                 Rectangle {
-                    x: 0px;
+                    x: Tema.esp-lg;
                     y: parent.height - 1px;
-                    width: parent.width;
+                    width: max(0px, parent.width - Tema.esp-lg * 2);
                     height: 1px;
                     background: Tema.divisor;
                 }
@@ -453,11 +471,14 @@ export component TelaConfiguracoes inherits Rectangle {
 
                 // Barra de abas a esquerda
                 Rectangle {
-                    width: 188px;
-                    background: Tema.fundo-sidebar;
+                    width: 192px;
+                    background: transparent;
 
                     VerticalLayout {
-                        padding: Tema.esp-sm;
+                        padding-top: Tema.esp-md;
+                        padding-bottom: Tema.esp-md;
+                        padding-left: Tema.esp-sm;
+                        padding-right: Tema.esp-sm;
                         spacing: Tema.esp-xxs;
                         alignment: start;
 
@@ -511,11 +532,6 @@ export component TelaConfiguracoes inherits Rectangle {
                     }
                 }
 
-                Rectangle {
-                    width: 1px;
-                    background: Tema.divisor;
-                }
-
                 // Conteudo rolavel (largura de leitura ate ~720px)
                 scroll-config := ScrollView {
                     horizontal-stretch: 1;
@@ -532,15 +548,15 @@ export component TelaConfiguracoes inherits Rectangle {
                         alignment: start;
 
                         VerticalLayout {
-                            width: min(720px, scroll-config.visible-width - Tema.esp-xl * 2);
-                            spacing: Tema.esp-lg;
+                            width: min(720px, max(0px, scroll-config.visible-width - Tema.esp-xl * 2));
+                            spacing: Tema.esp-xl;
 
                             // --- ABA 0: AGENTES ---
                             if root.aba-atual == 0 : VerticalLayout {
-                                spacing: Tema.esp-lg;
+                                spacing: Tema.esp-xl;
 
                                 VerticalLayout {
-                                    spacing: 6px;
+                                    spacing: Tema.esp-xs;
 
                                     Text {
                                         text: "Agentes";
@@ -559,7 +575,7 @@ export component TelaConfiguracoes inherits Rectangle {
 
                                 // Agente inicial
                                 VerticalLayout {
-                                    spacing: 6px;
+                                    spacing: Tema.esp-xs;
 
                                     Text {
                                         text: "Agente inicial";
@@ -588,9 +604,9 @@ export component TelaConfiguracoes inherits Rectangle {
                                     font-size: Tema.fonte-md;
                                 }
 
-                                // Um bloco por provedor, separado por espaco e linha fina
+                                // Um bloco por provedor, separado por espaco e no maximo uma linha fina
                                 for prov[idx] in Api.providers : VerticalLayout {
-                                    spacing: Tema.esp-lg;
+                                    spacing: Tema.esp-xl;
 
                                     BlocoProvedor {
                                         indice: idx;
@@ -610,10 +626,10 @@ export component TelaConfiguracoes inherits Rectangle {
 
                             // --- ABA 1: AUDIO ---
                             if root.aba-atual == 1 : VerticalLayout {
-                                spacing: Tema.esp-lg;
+                                spacing: Tema.esp-xl;
 
                                 VerticalLayout {
-                                    spacing: 6px;
+                                    spacing: Tema.esp-xs;
 
                                     Text {
                                         text: "Áudio";
@@ -631,7 +647,7 @@ export component TelaConfiguracoes inherits Rectangle {
                                 }
 
                                 VerticalLayout {
-                                    spacing: 6px;
+                                    spacing: Tema.esp-xs;
 
                                     Text {
                                         text: "Saída de som";
@@ -655,10 +671,10 @@ export component TelaConfiguracoes inherits Rectangle {
 
                             // --- ABA 2: ARQUIVOS ---
                             if root.aba-atual == 2 : VerticalLayout {
-                                spacing: Tema.esp-lg;
+                                spacing: Tema.esp-xl;
 
                                 VerticalLayout {
-                                    spacing: 6px;
+                                    spacing: Tema.esp-xs;
 
                                     Text {
                                         text: "Arquivos";
@@ -677,7 +693,7 @@ export component TelaConfiguracoes inherits Rectangle {
 
                                 // Pasta das musicas
                                 VerticalLayout {
-                                    spacing: 6px;
+                                    spacing: Tema.esp-xs;
 
                                     Text {
                                         text: "Pasta das músicas";
@@ -700,11 +716,11 @@ export component TelaConfiguracoes inherits Rectangle {
                                         Rectangle {
                                             horizontal-stretch: 1;
                                             min-width: 0px;
-                                            height: 36px;
+                                            height: 38px;
                                             border-radius: Tema.raio-md;
                                             background: Tema.superficie-sutil;
                                             border-width: 1px;
-                                            border-color: Tema.divisor;
+                                            border-color: Tema.borda-grupo;
 
                                             HorizontalLayout {
                                                 padding-left: Tema.esp-sm;
@@ -723,6 +739,7 @@ export component TelaConfiguracoes inherits Rectangle {
                                         }
 
                                         BotaoAcao {
+                                            height: 38px;
                                             texto: "Escolher pasta";
                                             dica-acessivel: "Escolher pasta das músicas";
                                             clicked => { Api.choose-songs-folder(); }
@@ -734,7 +751,7 @@ export component TelaConfiguracoes inherits Rectangle {
 
                                 // Formato de exportacao
                                 VerticalLayout {
-                                    spacing: 6px;
+                                    spacing: Tema.esp-xs;
 
                                     Text {
                                         text: "Formato de exportação";
@@ -765,10 +782,10 @@ export component TelaConfiguracoes inherits Rectangle {
 
                             // --- ABA 3: PRODUTOR ---
                             if root.aba-atual == 3 : VerticalLayout {
-                                spacing: Tema.esp-md;
+                                spacing: Tema.esp-lg;
 
                                 VerticalLayout {
-                                    spacing: 6px;
+                                    spacing: Tema.esp-xs;
 
                                     Text {
                                         text: "Produtor";
@@ -798,6 +815,7 @@ export component TelaConfiguracoes inherits Rectangle {
                                     alignment: start;
 
                                     BotaoAcao {
+                                        height: 38px;
                                         texto: "Salvar";
                                         dica-acessivel: "Salvar instruções do produtor";
                                         primario: true;
@@ -806,6 +824,7 @@ export component TelaConfiguracoes inherits Rectangle {
                                     }
 
                                     BotaoAcao {
+                                        height: 38px;
                                         texto: "Restaurar padrão";
                                         dica-acessivel: "Restaurar instruções padrão do produtor";
                                         clicked => { Api.reset-producer-prompt(); }
@@ -822,10 +841,10 @@ export component TelaConfiguracoes inherits Rectangle {
 
                             // --- ABA 4: SOBRE ---
                             if root.aba-atual == 4 : VerticalLayout {
-                                spacing: Tema.esp-lg;
+                                spacing: Tema.esp-xl;
 
                                 VerticalLayout {
-                                    spacing: 4px;
+                                    spacing: 6px;
 
                                     Text {
                                         text: "Musia";
@@ -849,8 +868,8 @@ export component TelaConfiguracoes inherits Rectangle {
                                     Text {
                                         text: "Créditos";
                                         color: Tema.texto-primario;
-                                        font-size: Tema.fonte-md;
-                                        font-weight: Tema.peso-medio;
+                                        font-size: Tema.fonte-lg;
+                                        font-weight: Tema.peso-semibold;
                                     }
 
                                     Text {

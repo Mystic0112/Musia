@@ -1,118 +1,197 @@
-// Painel flutuante de efeito sobre o editor, arrastavel pelo titulo, com ligar/desligar,
-// fechar e lista rolavel de parametros (nome, barra 0..1, texto).
+// Janela flutuante de efeito sobre o editor (regra 8), arrastavel pelo titulo,
+// com ligar/desligar, fechar e botoes giratorios com arco de valor em Tema.acento.
 
 import { ScrollView } from "std-widgets.slint";
 import { Api, EffectParam } from "../../api.slint";
 import { Tema } from "../tema.slint";
 import { IconeFechar } from "../icones_editor.slint";
 
-component BarraParametro inherits Rectangle {
+component KnobParametro inherits Rectangle {
+    in property <EffectParam> param;
+    in property <bool> desligado: false;
+
+    property <float> val: max(0.0, min(1.0, root.param.value));
+    property <angle> angulo: -135deg + root.val * 270deg;
+    property <bool> arrastando: false;
+    property <float> val-inicial: 0.0;
+    property <length> y-inicial: 0px;
+    property <length> x-inicial: 0px;
+
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    background: transparent;
+    border-width: foco.has-focus ? 1px : 0px;
+    border-color: Tema.foco-borda;
+
+    accessible-role: slider;
+    accessible-label: root.param.name;
+    accessible-value-minimum: 0.0;
+    accessible-value-maximum: 1.0;
+    accessible-value: root.param.value;
+
+    foco := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.LeftArrow || event.text == Key.DownArrow) {
+                Api.set-effect-param(root.param.index, max(0.0, root.param.value - 0.05));
+                return accept;
+            }
+            if (event.text == Key.RightArrow || event.text == Key.UpArrow) {
+                Api.set-effect-param(root.param.index, min(1.0, root.param.value + 0.05));
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    // Arco de fundo (-135deg..+135deg)
+    Path {
+        x: 0px;
+        y: 0px;
+        width: 40px;
+        height: 40px;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 40;
+        viewbox-height: 40;
+        fill: transparent;
+        stroke: Tema.divisor;
+        stroke-width: 2.8px;
+
+        MoveTo { x: 8.69; y: 31.31; }
+        ArcTo {
+            x: 31.31;
+            y: 31.31;
+            radius-x: 16;
+            radius-y: 16;
+            x-rotation: 0;
+            large-arc: true;
+            sweep: true;
+        }
+    }
+
+    // Arco de valor em Tema.acento
+    if root.val > 0.005 : Path {
+        x: 0px;
+        y: 0px;
+        width: 40px;
+        height: 40px;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 40;
+        viewbox-height: 40;
+        fill: transparent;
+        stroke: root.desligado ? Tema.texto-desabilitado : Tema.acento;
+        stroke-width: 2.8px;
+
+        MoveTo { x: 8.69; y: 31.31; }
+        ArcTo {
+            x: 20 + 16 * sin(root.angulo);
+            y: 20 - 16 * cos(root.angulo);
+            radius-x: 16;
+            radius-y: 16;
+            x-rotation: 0;
+            large-arc: root.val > 0.6667;
+            sweep: true;
+        }
+    }
+
+    // Corpo central do botao giratorio
+    Rectangle {
+        x: 8px;
+        y: 8px;
+        width: 24px;
+        height: 24px;
+        border-radius: 12px;
+        background: touch.has-hover || root.arrastando ? Tema.superficie-hover : Tema.knob-fundo;
+        animate background { duration: Tema.anim-rapida; easing: ease-out; }
+    }
+
+    // Ponteiro
+    Path {
+        x: 0px;
+        y: 0px;
+        width: 40px;
+        height: 40px;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 40;
+        viewbox-height: 40;
+        fill: transparent;
+        stroke: root.desligado ? Tema.texto-apagado : Tema.knob-ponteiro;
+        stroke-width: 2px;
+
+        MoveTo { x: 20; y: 20; }
+        LineTo {
+            x: 20 + 9 * sin(root.angulo);
+            y: 20 - 9 * cos(root.angulo);
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: ns-resize;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                root.arrastando = true;
+                root.val-inicial = root.val;
+                root.y-inicial = self.mouse-y;
+                root.x-inicial = self.mouse-x;
+            } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
+                root.arrastando = false;
+            }
+        }
+        moved => {
+            if (root.arrastando && self.pressed) {
+                Api.set-effect-param(
+                    root.param.index,
+                    max(0.0, min(1.0,
+                        root.val-inicial
+                        + ((root.y-inicial - self.mouse-y) / 1px) * 0.008
+                        + ((self.mouse-x - root.x-inicial) / 1px) * 0.008
+                    ))
+                );
+            }
+        }
+    }
+}
+
+component LinhaParametro inherits Rectangle {
     in property <EffectParam> param;
 
-    height: 26px;
+    height: 44px;
+    border-radius: Tema.raio-sm;
 
     HorizontalLayout {
-        spacing: 8px;
+        padding-left: 6px;
+        padding-right: 6px;
+        spacing: 12px;
         alignment: stretch;
 
+        VerticalLayout {
+            alignment: center;
+            KnobParametro {
+                param: root.param;
+                desligado: Api.effect-bypassed;
+            }
+        }
+
         Text {
-            width: 112px;
+            horizontal-stretch: 1;
+            min-width: 0px;
             text: root.param.name;
-            color: Tema.texto-primario;
-            font-size: 11px;
+            color: Api.effect-bypassed ? Tema.texto-apagado : Tema.texto-primario;
+            font-size: Tema.fonte-sm;
+            font-weight: Tema.peso-regular;
             vertical-alignment: center;
             overflow: elide;
         }
 
-        barra := Rectangle {
-            horizontal-stretch: 1;
-            min-width: 60px;
-            height: 26px;
-            border-radius: 3px;
-            border-width: foco.has-focus ? 1px : 0px;
-            border-color: Tema.foco-borda;
-
-            accessible-role: slider;
-            accessible-label: root.param.name;
-            accessible-value-minimum: 0.0;
-            accessible-value-maximum: 1.0;
-            accessible-value: root.param.value;
-
-            foco := FocusScope {
-                key-pressed(event) => {
-                    if (event.text == Key.LeftArrow) {
-                        Api.set-effect-param(root.param.index, max(0.0, root.param.value - 0.05));
-                        return accept;
-                    }
-                    if (event.text == Key.RightArrow) {
-                        Api.set-effect-param(root.param.index, min(1.0, root.param.value + 0.05));
-                        return accept;
-                    }
-                    return reject;
-                }
-            }
-
-            trilho := Rectangle {
-                x: 4px;
-                y: (parent.height - 6px) / 2;
-                width: max(1px, parent.width - 8px);
-                height: 6px;
-                border-radius: 3px;
-                background: Tema.slot-fundo;
-                border-width: 1px;
-                border-color: Tema.divisor;
-
-                Rectangle {
-                    x: 1px;
-                    y: 1px;
-                    width: max(0px, (parent.width - 2px) * max(0.0, min(1.0, root.param.value)));
-                    height: parent.height - 2px;
-                    border-radius: 2px;
-                    background: Api.effect-bypassed ? Tema.texto-desabilitado : Tema.acento;
-                }
-            }
-
-            // Alca do slider
-            Rectangle {
-                x: 4px + max(0px, parent.width - 8px) * max(0.0, min(1.0, root.param.value)) - 5px;
-                y: (parent.height - 14px) / 2;
-                width: 10px;
-                height: 14px;
-                border-radius: 2px;
-                background: touch.has-hover || touch.pressed ? Tema.placa-nome-sel : Tema.fader-tampa;
-                border-width: 1px;
-                border-color: Tema.divisor;
-            }
-
-            touch := TouchArea {
-                mouse-cursor: ew-resize;
-                pointer-event(event) => {
-                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
-                        if (trilho.width > 0px) {
-                            Api.set-effect-param(
-                                root.param.index,
-                                max(0.0, min(1.0, (self.mouse-x - 4px) / trilho.width))
-                            );
-                        }
-                    }
-                }
-                moved => {
-                    if (self.pressed && trilho.width > 0px) {
-                        Api.set-effect-param(
-                            root.param.index,
-                            max(0.0, min(1.0, (self.mouse-x - 4px) / trilho.width))
-                        );
-                    }
-                }
-            }
-        }
-
         Text {
-            width: 68px;
+            width: 76px;
             text: root.param.text;
             color: Tema.texto-secundario;
-            font-family: "monospace";
-            font-size: 11px;
+            font-family: Tema.familia-numeros;
+            font-size: Tema.fonte-xs;
             horizontal-alignment: right;
             vertical-alignment: center;
             overflow: elide;
@@ -133,26 +212,30 @@ export component JanelaEfeito inherits Rectangle {
     property <length> press-x: 0px;
     property <length> press-y: 0px;
 
-    x: max(8px, min(max(8px, root.largura-limite - self.width - 8px), root.pos-x));
-    y: max(8px, min(max(8px, root.altura-limite - self.height - 8px), root.pos-y));
-    width: min(350px, max(260px, root.largura-limite - 16px));
-    height: min(360px, max(180px, root.altura-limite - 16px));
-    border-radius: Tema.raio-md;
-    background: Tema.superficie;
+    x: max(12px, min(max(12px, root.largura-limite - self.width - 12px), root.pos-x));
+    y: max(12px, min(max(12px, root.altura-limite - self.height - 12px), root.pos-y));
+    width: min(340px, max(260px, root.largura-limite - 24px));
+    height: min(380px, max(200px, root.altura-limite - 24px));
+    border-radius: Tema.raio-lg;
+    background: Tema.flutuante;
     border-width: 1px;
     border-color: Tema.borda-clara;
-    clip: true;
+    drop-shadow-blur: 24px;
+    drop-shadow-offset-y: 8px;
+    drop-shadow-color: Tema.sombra;
 
     // Bloqueia cliques de atravessar para o editor abaixo
     TouchArea {}
 
     VerticalLayout {
-        spacing: 0px;
+        padding: 6px;
+        spacing: 4px;
 
-        // Barra de titulo arrastavel
+        // Barra de titulo arrastavel com ligar/desligar e fechar
         Rectangle {
-            height: 32px;
-            background: Tema.grupo-toolbar;
+            height: 36px;
+            border-radius: Tema.raio-sm;
+            background: transparent;
 
             TouchArea {
                 mouse-cursor: grab;
@@ -167,15 +250,15 @@ export component JanelaEfeito inherits Rectangle {
                 }
                 moved => {
                     if (root.arrastando && self.pressed) {
-                        root.pos-x = max(8px, min(max(8px, root.largura-limite - root.width - 8px), root.pos-x + (self.mouse-x - root.press-x)));
-                        root.pos-y = max(8px, min(max(8px, root.altura-limite - root.height - 8px), root.pos-y + (self.mouse-y - root.press-y)));
+                        root.pos-x = max(12px, min(max(12px, root.largura-limite - root.width - 12px), root.pos-x + (self.mouse-x - root.press-x)));
+                        root.pos-y = max(12px, min(max(12px, root.altura-limite - root.height - 12px), root.pos-y + (self.mouse-y - root.press-y)));
                     }
                 }
             }
 
             HorizontalLayout {
-                padding-left: 10px;
-                padding-right: 6px;
+                padding-left: 8px;
+                padding-right: 4px;
                 spacing: 8px;
                 alignment: stretch;
 
@@ -184,22 +267,87 @@ export component JanelaEfeito inherits Rectangle {
                     min-width: 0px;
                     text: Api.effect-title != "" ? Api.effect-title : "Efeito";
                     color: Tema.texto-primario;
-                    font-size: Tema.fonte-sm;
-                    font-weight: Tema.peso-semibold;
+                    font-size: Tema.fonte-md;
+                    font-weight: Tema.peso-medio;
                     vertical-alignment: center;
                     overflow: elide;
+                }
+
+                // Toggle Ligado / Desligado (fundo suave modo-ativo quando ligado)
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        height: 26px;
+                        border-radius: Tema.raio-sm;
+                        background: !root.pode-alternar
+                            ? Tema.superficie-sutil
+                            : Api.effect-bypassed
+                                ? (t-lig.pressed ? Tema.superficie-ativa : (t-lig.has-hover ? Tema.superficie-hover : Tema.superficie-sutil))
+                                : (t-lig.pressed ? Tema.superficie-ativa : Tema.modo-ativo);
+                        border-width: f-lig.has-focus ? 1px : 0px;
+                        border-color: Tema.foco-borda;
+                        animate background { duration: Tema.anim-rapida; easing: ease-out; }
+
+                        accessible-role: checkbox;
+                        accessible-label: Api.effect-bypassed ? "Ligar efeito" : "Desligar efeito";
+                        accessible-checked: !Api.effect-bypassed;
+                        accessible-enabled: root.pode-alternar;
+                        accessible-action-default => {
+                            if (root.pode-alternar) {
+                                root.alternar-ligado();
+                            }
+                        }
+
+                        f-lig := FocusScope {
+                            enabled: root.pode-alternar;
+                            key-pressed(event) => {
+                                if (root.pode-alternar && (event.text == Key.Return || event.text == Key.Space || event.text == " ")) {
+                                    root.alternar-ligado();
+                                    return accept;
+                                }
+                                return reject;
+                            }
+                        }
+
+                        t-lig := TouchArea {
+                            enabled: root.pode-alternar;
+                            mouse-cursor: root.pode-alternar ? pointer : default;
+                            clicked => { root.alternar-ligado(); }
+                        }
+
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            alignment: center;
+
+                            Text {
+                                text: Api.effect-bypassed ? "Desligado" : "Ligado";
+                                color: !root.pode-alternar
+                                    ? Tema.texto-desabilitado
+                                    : Api.effect-bypassed
+                                        ? Tema.texto-secundario
+                                        : Tema.modo-ativo-texto;
+                                font-size: Tema.fonte-xs;
+                                font-weight: Tema.peso-medio;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
                 }
 
                 // Botao fechar
                 VerticalLayout {
                     alignment: center;
                     Rectangle {
-                        width: 22px;
-                        height: 22px;
-                        border-radius: 3px;
-                        background: t-fechar.has-hover ? Tema.superficie-hover : transparent;
+                        width: 28px;
+                        height: 28px;
+                        border-radius: Tema.raio-sm;
+                        background: t-fechar.pressed
+                            ? Tema.superficie-ativa
+                            : (t-fechar.has-hover ? Tema.superficie-hover : transparent);
                         border-width: f-fechar.has-focus ? 1px : 0px;
                         border-color: Tema.foco-borda;
+                        animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
                         accessible-role: button;
                         accessible-label: "Fechar janela do efeito";
@@ -231,105 +379,24 @@ export component JanelaEfeito inherits Rectangle {
                             alignment: center;
                             VerticalLayout {
                                 alignment: center;
-                                IconeFechar { cor: Tema.texto-primario; tamanho: 11px; }
-                            }
-                        }
-                    }
-                }
-            }
-
-            Rectangle {
-                x: 0px;
-                y: parent.height - 1px;
-                width: parent.width;
-                height: 1px;
-                background: Tema.divisor;
-            }
-        }
-
-        // Barra de ligar/desligar efeito
-        Rectangle {
-            height: 32px;
-            background: Tema.fundo-sidebar;
-
-            HorizontalLayout {
-                padding-left: 10px;
-                padding-right: 10px;
-                spacing: 8px;
-                alignment: start;
-
-                VerticalLayout {
-                    alignment: center;
-
-                    Rectangle {
-                        height: 22px;
-                        border-radius: 3px;
-                        background: !root.pode-alternar
-                            ? Tema.superficie-sutil
-                            : Api.effect-bypassed
-                                ? (t-lig.has-hover ? Tema.superficie-hover : Tema.slot-bypass)
-                                : (t-lig.has-hover ? Tema.modo-ativo : Tema.play-ativo-fundo);
-                        border-width: 1px;
-                        border-color: f-lig.has-focus ? Tema.foco-borda : Tema.divisor;
-
-                        accessible-role: checkbox;
-                        accessible-label: Api.effect-bypassed ? "Ligar efeito" : "Desligar efeito";
-                        accessible-checked: !Api.effect-bypassed;
-                        accessible-enabled: root.pode-alternar;
-                        accessible-action-default => {
-                            if (root.pode-alternar) {
-                                root.alternar-ligado();
-                            }
-                        }
-
-                        f-lig := FocusScope {
-                            enabled: root.pode-alternar;
-                            key-pressed(event) => {
-                                if (root.pode-alternar && (event.text == Key.Return || event.text == Key.Space || event.text == " ")) {
-                                    root.alternar-ligado();
-                                    return accept;
+                                IconeFechar {
+                                    cor: t-fechar.has-hover ? Tema.texto-primario : Tema.texto-secundario;
+                                    tamanho: 12px;
                                 }
-                                return reject;
-                            }
-                        }
-
-                        t-lig := TouchArea {
-                            enabled: root.pode-alternar;
-                            mouse-cursor: root.pode-alternar ? pointer : default;
-                            clicked => { root.alternar-ligado(); }
-                        }
-
-                        HorizontalLayout {
-                            padding-left: 8px;
-                            padding-right: 8px;
-                            alignment: center;
-
-                            Text {
-                                text: Api.effect-bypassed ? "Desligado" : "Ligado";
-                                color: !root.pode-alternar
-                                    ? Tema.texto-desabilitado
-                                    : Api.effect-bypassed
-                                        ? Tema.texto-primario
-                                        : Tema.play-ativo-icone;
-                                font-size: 11px;
-                                font-weight: Tema.peso-semibold;
-                                vertical-alignment: center;
                             }
                         }
                     }
                 }
             }
-
-            Rectangle {
-                x: 0px;
-                y: parent.height - 1px;
-                width: parent.width;
-                height: 1px;
-                background: Tema.divisor;
-            }
         }
 
-        // Lista rolavel de parametros do efeito
+        // Divisor fino entre cabecalho e parametros
+        Rectangle {
+            height: 1px;
+            background: Tema.divisor;
+        }
+
+        // Lista rolavel de parametros do efeito com botoes giratorios
         scroll-params := ScrollView {
             vertical-stretch: 1;
             content-width: self.visible-width;
@@ -337,19 +404,23 @@ export component JanelaEfeito inherits Rectangle {
 
             lista-params := VerticalLayout {
                 width: scroll-params.visible-width;
-                padding: 10px;
+                padding: 4px;
                 spacing: 6px;
                 alignment: start;
 
-                for p in Api.effect-params : BarraParametro {
+                for p in Api.effect-params : LinhaParametro {
                     param: p;
                 }
 
-                if Api.effect-params.length == 0 : Text {
-                    text: "Este efeito não tem controles ajustáveis.";
-                    color: Tema.texto-secundario;
-                    font-size: Tema.fonte-sm;
-                    horizontal-alignment: center;
+                if Api.effect-params.length == 0 : Rectangle {
+                    height: 64px;
+                    Text {
+                        text: "Este efeito não tem controles ajustáveis.";
+                        color: Tema.texto-secundario;
+                        font-size: Tema.fonte-sm;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
                 }
             }
         }

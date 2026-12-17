@@ -1,5 +1,5 @@
-// Vista Mixer: um canal por faixa com efeitos, knob de pan, Solo/Mudo, fader vertical com escala
-// em dB e tampa, medidor vertical, valor em dB, tipo, nome e tira de cor. Rola na horizontal.
+// Vista Mixer: canais como colunas arredondadas com respiro, lista de efeitos arredondados,
+// knob de pan, Solo/Mudo, fader fino com tampa clara arredondada, medidor fino e nome limpo.
 
 import { ScrollView } from "std-widgets.slint";
 import { Api, Track } from "../../api.slint";
@@ -18,12 +18,12 @@ component KnobPan inherits Rectangle {
     property <length> y-inicial: 0px;
     property <length> x-inicial: 0px;
 
-    width: 34px;
-    height: 34px;
-    border-radius: 17px;
-    background: Tema.knob-fundo;
-    border-width: foco.has-focus ? 2px : 1.5px;
-    border-color: foco.has-focus ? Tema.foco-borda : (touch.has-hover || root.arrastando ? Tema.texto-primario : Tema.knob-anel);
+    width: 38px;
+    height: 38px;
+    border-radius: 19px;
+    background: transparent;
+    border-width: foco.has-focus ? 1px : 0px;
+    border-color: Tema.foco-borda;
 
     accessible-role: slider;
     accessible-label: root.dica-acessivel;
@@ -45,32 +45,87 @@ component KnobPan inherits Rectangle {
         }
     }
 
-    // Marca de centro no topo
+    // Trilho de fundo do arco (-135deg..+135deg)
+    Path {
+        x: 0px;
+        y: 0px;
+        width: 38px;
+        height: 38px;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 38;
+        viewbox-height: 38;
+        fill: transparent;
+        stroke: Tema.divisor;
+        stroke-width: 2.5px;
+
+        MoveTo { x: 8.39; y: 29.61; }
+        ArcTo {
+            x: 29.61;
+            y: 29.61;
+            radius-x: 15;
+            radius-y: 15;
+            x-rotation: 0;
+            large-arc: true;
+            sweep: true;
+        }
+    }
+
+    // Arco de desvio do centro em Tema.acento
+    if abs(root.valor) > 0.02 : Path {
+        x: 0px;
+        y: 0px;
+        width: 38px;
+        height: 38px;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 38;
+        viewbox-height: 38;
+        fill: transparent;
+        stroke: Tema.acento;
+        stroke-width: 2.5px;
+
+        MoveTo { x: 19; y: 4; }
+        ArcTo {
+            x: 19 + 15 * sin(root.valor * 135deg);
+            y: 19 - 15 * cos(root.valor * 135deg);
+            radius-x: 15;
+            radius-y: 15;
+            x-rotation: 0;
+            large-arc: false;
+            sweep: root.valor > 0.0;
+        }
+    }
+
+    // Corpo central do knob
     Rectangle {
-        x: 16px;
-        y: 1px;
-        width: 2px;
-        height: 3px;
-        background: Tema.contador-texto;
+        x: 7px;
+        y: 7px;
+        width: 24px;
+        height: 24px;
+        border-radius: 12px;
+        background: touch.has-hover || root.arrastando ? Tema.superficie-hover : Tema.knob-fundo;
+        animate background { duration: Tema.anim-rapida; easing: ease-out; }
     }
 
     // Ponteiro giratorio
     Path {
         x: 0px;
         y: 0px;
-        width: 34px;
-        height: 34px;
+        width: 38px;
+        height: 38px;
         viewbox-x: 0;
         viewbox-y: 0;
-        viewbox-width: 34;
-        viewbox-height: 34;
+        viewbox-width: 38;
+        viewbox-height: 38;
+        fill: transparent;
         stroke: Tema.knob-ponteiro;
         stroke-width: 2px;
 
-        MoveTo { x: 17; y: 17; }
+        MoveTo { x: 19; y: 19; }
         LineTo {
-            x: 17 + 11 * sin(root.valor * 135deg);
-            y: 17 - 11 * cos(root.valor * 135deg);
+            x: 19 + 9 * sin(root.valor * 135deg);
+            y: 19 - 9 * cos(root.valor * 135deg);
         }
     }
 
@@ -119,7 +174,7 @@ component FaderVertical inherits Rectangle {
     }
 
     width: 34px;
-    border-radius: 2px;
+    border-radius: Tema.raio-sm;
     border-width: foco.has-focus ? 1px : 0px;
     border-color: Tema.foco-borda;
 
@@ -143,44 +198,43 @@ component FaderVertical inherits Rectangle {
         }
     }
 
-    // Linha de referencia 0 dB
+    // Marca discreta de 0 dB
     Rectangle {
-        x: 2px;
+        x: 4px;
         y: 10px + root.curso * (12.0 / 72.0);
-        width: parent.width - 4px;
+        width: parent.width - 8px;
         height: 1px;
         background: Tema.borda-clara;
     }
 
-    // Ranhura central preta
+    // Trilho fino em pilula
     Rectangle {
-        x: (parent.width - 6px) / 2;
+        x: (parent.width - 4px) / 2;
         y: 8px;
-        width: 6px;
+        width: 4px;
         height: max(4px, parent.height - 16px);
         border-radius: 2px;
         background: Tema.fader-trilho;
-        border-width: 1px;
-        border-color: Tema.divisor;
     }
 
-    // Tampa do fader com linha central branca (como em mix.png)
+    // Tampa do fader clara e arredondada
     Rectangle {
-        x: (parent.width - 26px) / 2;
-        y: 10px + root.curso * (1.0 - root.fracao) - 9px;
-        width: 26px;
-        height: 18px;
-        border-radius: 2px;
-        background: touch.has-hover || touch.pressed ? Tema.superficie-ativa : Tema.fader-tampa;
-        border-width: 1px;
-        border-color: Tema.fader-tampa-borda;
+        x: (parent.width - 24px) / 2;
+        y: 10px + root.curso * (1.0 - root.fracao) - 7px;
+        width: 24px;
+        height: 14px;
+        border-radius: Tema.raio-sm;
+        background: touch.has-hover || touch.pressed ? #ffffff : Tema.fader-tampa;
+        animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
         Rectangle {
-            x: 2px;
-            y: 8px;
-            width: parent.width - 4px;
+            x: 5px;
+            y: 6px;
+            width: parent.width - 10px;
             height: 2px;
-            background: Tema.texto-primario;
+            border-radius: 1px;
+            background: Tema.texto-escuro;
+            opacity: 0.45;
         }
     }
 
@@ -213,29 +267,37 @@ component CanalMixer inherits Rectangle {
     callback abrir-efeito(int, int);
     callback focar-editor();
 
-    width: 118px;
+    width: 128px;
+    border-radius: Tema.raio-lg;
     background: root.selecionada ? Tema.canal-selecionado : Tema.canal-fundo;
+    animate background { duration: Tema.anim-media; easing: ease-out; }
 
-    // Popup "+ Efeito" com Api.available-effects
+    // Popup "+ Efeito" (regra 8)
     popup-efeitos := PopupWindow {
-        x: 4px;
-        y: 112px;
-        width: 160px;
+        x: 6px;
+        y: 120px;
+        width: 176px;
 
         Rectangle {
-            border-radius: Tema.raio-sm;
-            background: Tema.superficie;
+            border-radius: Tema.raio-lg;
+            background: Tema.flutuante;
             border-width: 1px;
             border-color: Tema.borda-clara;
+            drop-shadow-blur: 24px;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-color: Tema.sombra;
 
             VerticalLayout {
-                padding: 4px;
+                padding: 6px;
                 spacing: 2px;
 
                 for nome-ef[idx] in Api.available-effects : Rectangle {
-                    height: 24px;
-                    border-radius: 2px;
-                    background: te.has-hover ? Tema.superficie-hover : transparent;
+                    height: 28px;
+                    border-radius: Tema.raio-sm;
+                    background: te.pressed
+                        ? Tema.superficie-ativa
+                        : (te.has-hover ? Tema.superficie-hover : transparent);
+                    animate background { duration: Tema.anim-rapida; easing: ease-out; }
                     accessible-role: button;
                     accessible-label: "Adicionar efeito " + nome-ef;
 
@@ -254,7 +316,7 @@ component CanalMixer inherits Rectangle {
                         height: parent.height;
                         text: nome-ef;
                         color: Tema.texto-primario;
-                        font-size: 11px;
+                        font-size: Tema.fonte-sm;
                         vertical-alignment: center;
                         overflow: elide;
                     }
@@ -264,55 +326,50 @@ component CanalMixer inherits Rectangle {
     }
 
     VerticalLayout {
-        padding-left: 5px;
-        padding-right: 6px;
-        padding-top: 6px;
-        padding-bottom: 4px;
-        spacing: 5px;
+        padding: 8px;
+        spacing: 8px;
 
-        // Secao de Efeitos
-        Rectangle {
-            height: 108px;
-            border-radius: 3px;
-            background: Tema.canal-secao;
-            border-width: 1px;
-            border-color: Tema.divisor;
+        // Secao de Efeitos: lista de itens arredondados sem caixa extra
+        VerticalLayout {
+            height: 112px;
+            spacing: 4px;
 
-            VerticalLayout {
-                padding: 4px;
-                spacing: 3px;
+            Text {
+                text: "Efeitos";
+                color: Tema.texto-secundario;
+                font-size: Tema.fonte-xs;
+                font-weight: Tema.peso-medio;
+                horizontal-alignment: center;
+            }
 
-                Text {
-                    text: "Efeitos";
-                    color: Tema.texto-secundario;
-                    font-size: 10px;
-                    font-weight: Tema.peso-semibold;
-                    horizontal-alignment: center;
-                }
+            Flickable {
+                vertical-stretch: 1;
+                content-width: self.width;
+                content-height: max(self.height, lista-ef.preferred-height);
 
-                // Lista rolavel de efeitos do canal
-                Flickable {
-                    vertical-stretch: 1;
-                    content-width: self.width;
-                    content-height: max(self.height, lista-ef.preferred-height);
+                lista-ef := VerticalLayout {
+                    width: parent.width;
+                    spacing: 4px;
+                    alignment: start;
 
-                    lista-ef := VerticalLayout {
-                        width: parent.width;
-                        spacing: 2px;
-                        alignment: start;
+                    for ef in root.faixa.effects : Rectangle {
+                        height: 24px;
+                        border-radius: Tema.raio-sm;
+                        background: ef.bypassed
+                            ? Tema.slot-bypass
+                            : (t-ef-open.has-hover ? Tema.superficie-ativa : Tema.slot-fundo);
+                        animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
-                        for ef in root.faixa.effects : HorizontalLayout {
-                            height: 19px;
-                            spacing: 2px;
+                        HorizontalLayout {
+                            padding-left: 4px;
+                            padding-right: 3px;
+                            spacing: 4px;
 
                             // Interruptor liga/desliga
                             Rectangle {
-                                width: 14px;
-                                height: 19px;
-                                border-radius: 2px;
-                                background: ef.bypassed ? Tema.slot-vazio : Tema.modo-ativo;
-                                border-width: 1px;
-                                border-color: Tema.divisor;
+                                width: 16px;
+                                height: 24px;
+                                background: transparent;
 
                                 accessible-role: checkbox;
                                 accessible-label: (ef.bypassed ? "Ligar " : "Desligar ") + ef.name;
@@ -326,19 +383,23 @@ component CanalMixer inherits Rectangle {
                                         root.focar-editor();
                                     }
                                 }
+
+                                Rectangle {
+                                    x: 4px;
+                                    y: 8px;
+                                    width: 8px;
+                                    height: 8px;
+                                    border-radius: 4px;
+                                    background: ef.bypassed ? Tema.texto-desabilitado : Tema.acento;
+                                }
                             }
 
                             // Nome do efeito (clicar abre)
                             Rectangle {
                                 horizontal-stretch: 1;
                                 min-width: 0px;
-                                height: 19px;
-                                border-radius: 2px;
-                                background: ef.bypassed
-                                    ? Tema.slot-vazio
-                                    : (t-ef-open.has-hover ? Tema.superficie-ativa : Tema.slot-ativo);
-                                border-width: 1px;
-                                border-color: Tema.divisor;
+                                height: 24px;
+                                background: transparent;
 
                                 accessible-role: button;
                                 accessible-label: "Abrir efeito " + ef.name;
@@ -352,99 +413,111 @@ component CanalMixer inherits Rectangle {
                                 }
 
                                 Text {
-                                    x: 3px;
-                                    width: parent.width - 6px;
+                                    x: 0px;
+                                    width: parent.width;
                                     height: parent.height;
                                     text: ef.name;
-                                    color: Tema.texto-primario;
-                                    font-size: 10px;
+                                    color: ef.bypassed ? Tema.texto-apagado : Tema.texto-primario;
+                                    font-size: Tema.fonte-xs;
                                     vertical-alignment: center;
                                     overflow: elide;
                                 }
                             }
 
                             // Remover efeito
-                            Rectangle {
-                                width: 16px;
-                                height: 19px;
-                                border-radius: 2px;
-                                background: t-ef-del.has-hover ? Tema.erro-fundo : Tema.slot-fundo;
-                                border-width: 1px;
-                                border-color: Tema.divisor;
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 18px;
+                                    height: 18px;
+                                    border-radius: Tema.raio-sm;
+                                    background: t-ef-del.has-hover ? Tema.erro-fundo : transparent;
+                                    animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
-                                accessible-role: button;
-                                accessible-label: "Remover efeito " + ef.name;
+                                    accessible-role: button;
+                                    accessible-label: "Remover efeito " + ef.name;
 
-                                t-ef-del := TouchArea {
-                                    mouse-cursor: pointer;
-                                    clicked => {
-                                        root.selecionar();
-                                        Api.remove-effect(root.faixa.id, ef.slot);
-                                        root.focar-editor();
+                                    t-ef-del := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => {
+                                            root.selecionar();
+                                            Api.remove-effect(root.faixa.id, ef.slot);
+                                            root.focar-editor();
+                                        }
                                     }
-                                }
 
-                                HorizontalLayout {
-                                    alignment: center;
-                                    VerticalLayout {
+                                    HorizontalLayout {
                                         alignment: center;
-                                        IconeFechar { cor: t-ef-del.has-hover ? Tema.erro-texto : Tema.texto-secundario; tamanho: 9px; }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            IconeFechar { cor: t-ef-del.has-hover ? Tema.erro-texto : Tema.texto-secundario; tamanho: 12px; }
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
+            }
 
-                // Botao + Efeito
-                if Api.available-effects.length > 0 : Rectangle {
-                    height: 20px;
-                    border-radius: 2px;
-                    background: t-add-ef.has-hover ? Tema.superficie-hover : Tema.slot-vazio;
-                    border-width: 1px;
-                    border-color: foco-add-ef.has-focus ? Tema.foco-borda : Tema.divisor;
+            // Botao + Efeito
+            if Api.available-effects.length > 0 : Rectangle {
+                height: 24px;
+                border-radius: Tema.raio-sm;
+                background: t-add-ef.pressed
+                    ? Tema.superficie-ativa
+                    : (t-add-ef.has-hover ? Tema.superficie-hover : transparent);
+                border-width: foco-add-ef.has-focus ? 1px : 0px;
+                border-color: Tema.foco-borda;
+                animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
-                    accessible-role: button;
-                    accessible-label: "Adicionar efeito na faixa " + root.faixa.name;
-                    accessible-action-default => {
+                accessible-role: button;
+                accessible-label: "Adicionar efeito na faixa " + root.faixa.name;
+                accessible-action-default => {
+                    root.selecionar();
+                    popup-efeitos.show();
+                }
+
+                foco-add-ef := FocusScope {
+                    key-pressed(event) => {
+                        if (event.text == Key.Return || event.text == Key.Space || event.text == " ") {
+                            root.selecionar();
+                            popup-efeitos.show();
+                            return accept;
+                        }
+                        return reject;
+                    }
+                }
+
+                t-add-ef := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
                         root.selecionar();
                         popup-efeitos.show();
                     }
+                }
 
-                    foco-add-ef := FocusScope {
-                        key-pressed(event) => {
-                            if (event.text == Key.Return || event.text == Key.Space || event.text == " ") {
-                                root.selecionar();
-                                popup-efeitos.show();
-                                return accept;
-                            }
-                            return reject;
-                        }
-                    }
-
-                    t-add-ef := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => {
-                            root.selecionar();
-                            popup-efeitos.show();
-                        }
-                    }
-
-                    Text {
-                        text: "+ Efeito";
-                        color: Tema.texto-secundario;
-                        font-size: 10px;
-                        font-weight: Tema.peso-semibold;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
+                Text {
+                    text: "+ Efeito";
+                    color: t-add-ef.has-hover ? Tema.texto-primario : Tema.texto-secundario;
+                    font-size: Tema.fonte-xs;
+                    font-weight: Tema.peso-medio;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
                 }
             }
         }
 
-        // Secao Pan: Knob + visor digital
+        // Divisor sutil separando efeitos dos controles do canal
+        Rectangle {
+            height: 1px;
+            background: Tema.divisor;
+        }
+
+        // Secao Pan: Knob + valor limpo
         VerticalLayout {
-            spacing: 3px;
+            height: 58px;
+            spacing: 2px;
             alignment: center;
 
             HorizontalLayout {
@@ -460,37 +533,30 @@ component CanalMixer inherits Rectangle {
                 }
             }
 
-            Rectangle {
-                height: 16px;
-                border-radius: 2px;
-                background: Tema.contador-fundo;
-                border-width: 1px;
-                border-color: Tema.divisor;
-
-                Text {
-                    text: Tema.formatar-pan(root.faixa.pan);
-                    color: Tema.contador-texto;
-                    font-family: "monospace";
-                    font-size: 10px;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
+            Text {
+                text: Tema.formatar-pan(root.faixa.pan);
+                color: Tema.texto-secundario;
+                font-family: Tema.familia-numeros;
+                font-size: Tema.fonte-xs;
+                horizontal-alignment: center;
+                vertical-alignment: center;
             }
         }
 
-        // Botoes Solo e Mudo
+        // Botoes Solo e Mudo (iguais ao cabecalho)
         HorizontalLayout {
-            height: 22px;
+            height: 24px;
             spacing: 4px;
 
             Rectangle {
                 horizontal-stretch: 1;
-                border-radius: 2px;
+                border-radius: Tema.raio-sm;
                 background: root.faixa.solo
                     ? Tema.solo-fundo
-                    : (ts.has-hover ? Tema.superficie-ativa : Tema.superficie-hover);
-                border-width: 1px;
-                border-color: fs.has-focus ? Tema.foco-borda : Tema.divisor;
+                    : (ts.pressed ? Tema.superficie-ativa : (ts.has-hover ? Tema.superficie-hover : Tema.superficie));
+                border-width: fs.has-focus ? 1px : 0px;
+                border-color: Tema.foco-borda;
+                animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
                 accessible-role: checkbox;
                 accessible-label: "Solo " + root.faixa.name;
@@ -518,9 +584,9 @@ component CanalMixer inherits Rectangle {
 
                 Text {
                     text: "Solo";
-                    color: root.faixa.solo ? Tema.solo-texto : Tema.texto-primario;
-                    font-size: 10px;
-                    font-weight: Tema.peso-semibold;
+                    color: root.faixa.solo ? Tema.solo-texto : Tema.texto-secundario;
+                    font-size: Tema.fonte-xs;
+                    font-weight: Tema.peso-medio;
                     horizontal-alignment: center;
                     vertical-alignment: center;
                 }
@@ -528,12 +594,13 @@ component CanalMixer inherits Rectangle {
 
             Rectangle {
                 horizontal-stretch: 1;
-                border-radius: 2px;
+                border-radius: Tema.raio-sm;
                 background: root.faixa.mute
                     ? Tema.mudo-fundo
-                    : (tm.has-hover ? Tema.superficie-ativa : Tema.superficie-hover);
-                border-width: 1px;
-                border-color: fm.has-focus ? Tema.foco-borda : Tema.divisor;
+                    : (tm.pressed ? Tema.superficie-ativa : (tm.has-hover ? Tema.superficie-hover : Tema.superficie));
+                border-width: fm.has-focus ? 1px : 0px;
+                border-color: Tema.foco-borda;
+                animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
                 accessible-role: checkbox;
                 accessible-label: "Mudo " + root.faixa.name;
@@ -561,32 +628,30 @@ component CanalMixer inherits Rectangle {
 
                 Text {
                     text: "Mudo";
-                    color: root.faixa.mute ? Tema.mudo-texto : Tema.texto-primario;
-                    font-size: 10px;
-                    font-weight: Tema.peso-semibold;
+                    color: root.faixa.mute ? Tema.mudo-texto : Tema.texto-secundario;
+                    font-size: Tema.fonte-xs;
+                    font-weight: Tema.peso-medio;
                     horizontal-alignment: center;
                     vertical-alignment: center;
                 }
             }
         }
 
-        // Fader vertical com escala em dB e medidor ao lado
+        // Fader vertical com escala em dB e medidor fino ao lado
         HorizontalLayout {
             vertical-stretch: 1;
-            min-height: 140px;
-            spacing: 4px;
+            min-height: 120px;
+            spacing: 6px;
             alignment: center;
 
-            // Escala em dB
-            escala := Rectangle {
-                width: 24px;
+            // Escala em dB (minimo 11px)
+            Rectangle {
+                width: 28px;
 
-                Text { x: 0px; y: 4px; width: 22px; text: "+12"; color: Tema.texto-apagado; font-size: 9px; horizontal-alignment: right; }
-                Text { x: 0px; y: max(14px, parent.height * 0.16); width: 22px; text: "0"; color: Tema.texto-secundario; font-size: 9px; horizontal-alignment: right; }
-                Text { x: 0px; y: max(28px, parent.height * 0.30); width: 22px; text: "-10"; color: Tema.texto-apagado; font-size: 9px; horizontal-alignment: right; }
-                Text { x: 0px; y: max(42px, parent.height * 0.44); width: 22px; text: "-20"; color: Tema.texto-apagado; font-size: 9px; horizontal-alignment: right; }
-                Text { x: 0px; y: max(56px, parent.height * 0.65); width: 22px; text: "-40"; color: Tema.texto-apagado; font-size: 9px; horizontal-alignment: right; }
-                Text { x: 0px; y: max(70px, parent.height - 14px); width: 22px; text: "-60"; color: Tema.texto-apagado; font-size: 9px; horizontal-alignment: right; }
+                Text { x: 0px; y: 2px; width: 26px; text: "+12"; color: Tema.texto-apagado; font-family: Tema.familia-numeros; font-size: Tema.fonte-xs; horizontal-alignment: right; }
+                Text { x: 0px; y: max(18px, parent.height * 0.16); width: 26px; text: "0"; color: Tema.texto-secundario; font-family: Tema.familia-numeros; font-size: Tema.fonte-xs; horizontal-alignment: right; }
+                Text { x: 0px; y: max(40px, parent.height * 0.44); width: 26px; text: "-20"; color: Tema.texto-apagado; font-family: Tema.familia-numeros; font-size: Tema.fonte-xs; horizontal-alignment: right; }
+                Text { x: 0px; y: max(64px, parent.height - 16px); width: 26px; text: "-60"; color: Tema.texto-apagado; font-family: Tema.familia-numeros; font-size: Tema.fonte-xs; horizontal-alignment: right; }
             }
 
             // Fader vertical
@@ -600,86 +665,75 @@ component CanalMixer inherits Rectangle {
                 alterado(db) => { Api.set-volume(root.faixa.id, db); }
             }
 
-            // Medidor ao lado
+            // Medidor fino em pilula
             MedidorVertical {
-                width: 14px;
+                width: 6px;
                 nivel: root.nivel;
                 dica-acessivel: "Nível de áudio de " + root.faixa.name;
             }
         }
 
-        // Valor em dB (visor digital)
-        Rectangle {
-            height: 18px;
-            border-radius: 2px;
-            background: Tema.contador-fundo;
-            border-width: 1px;
-            border-color: Tema.divisor;
-
-            Text {
-                text: Tema.formatar-db(root.faixa.volume-db);
-                color: Tema.contador-texto;
-                font-family: "monospace";
-                font-size: 10px;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
-        }
-
-        // Tipo da faixa
+        // Valor em dB limpo
         Text {
-            height: 14px;
-            text: root.faixa.kind-label;
-            color: Tema.texto-secundario;
-            font-size: 10px;
+            height: 16px;
+            text: Tema.formatar-db(root.faixa.volume-db);
+            color: Tema.texto-primario;
+            font-family: Tema.familia-numeros;
+            font-size: Tema.fonte-xs;
             horizontal-alignment: center;
             vertical-alignment: center;
-            overflow: elide;
         }
 
-        // Placa do nome
-        Rectangle {
-            height: 22px;
-            border-radius: 2px;
-            background: root.selecionada ? Tema.placa-nome-sel : Tema.placa-nome;
-
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => {
-                    root.selecionar();
-                    root.focar-editor();
-                }
-            }
+        // Identificacao da faixa: tipo + nome + pilula de cor
+        VerticalLayout {
+            height: 46px;
+            spacing: 2px;
 
             Text {
-                x: 4px;
-                width: parent.width - 8px;
-                height: parent.height;
-                text: root.faixa.name;
-                color: Tema.texto-escuro;
-                font-size: 11px;
-                font-weight: Tema.peso-semibold;
+                height: 16px;
+                text: root.faixa.kind-label;
+                color: Tema.texto-secundario;
+                font-size: Tema.fonte-xs;
                 horizontal-alignment: center;
                 vertical-alignment: center;
                 overflow: elide;
             }
-        }
 
-        // Tira de cor na base
-        Rectangle {
-            height: 6px;
-            border-radius: 1px;
-            background: root.faixa.mute ? Tema.texto-desabilitado : root.faixa.color;
-        }
-    }
+            Rectangle {
+                height: 22px;
+                border-radius: Tema.raio-sm;
+                background: t-nome-canal.has-hover ? Tema.superficie-hover : transparent;
+                animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
-    // Divisor direito do canal
-    Rectangle {
-        x: parent.width - 1px;
-        y: 0px;
-        width: 1px;
-        height: parent.height;
-        background: Tema.divisor;
+                t-nome-canal := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.selecionar();
+                        root.focar-editor();
+                    }
+                }
+
+                Text {
+                    x: 4px;
+                    width: parent.width - 8px;
+                    height: parent.height;
+                    text: root.faixa.name;
+                    color: Tema.texto-primario;
+                    font-size: Tema.fonte-sm;
+                    font-weight: Tema.peso-medio;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+
+            // Pilula de cor na base
+            Rectangle {
+                height: 4px;
+                border-radius: 2px;
+                background: root.faixa.mute ? Tema.texto-desabilitado : root.faixa.color;
+            }
+        }
     }
 }
 
@@ -687,7 +741,7 @@ export component VistaMixer inherits Rectangle {
     callback abrir-efeito(int, int);
     callback focar-editor();
 
-    background: Tema.fundo-base;
+    background: Tema.playlist-fundo;
 
     mixer-scroll := ScrollView {
         x: 0px;
@@ -699,7 +753,8 @@ export component VistaMixer inherits Rectangle {
 
         linha-canais := HorizontalLayout {
             height: mixer-scroll.visible-height;
-            spacing: 0px;
+            padding: 12px;
+            spacing: 8px;
             alignment: start;
 
             for faixa[idx] in Api.tracks : CanalMixer {

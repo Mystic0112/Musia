@@ -1,5 +1,5 @@
-// Cabecalho de faixa no editor: tira de cor, nome editavel (duplo clique), menu Renomear/Apagar,
-// botoes Solo/Mudo, tipo, volume e pan interativos, resumo de efeitos e medidor vertical.
+// Cabecalho de faixa no editor: pilula de cor, nome editavel (duplo clique), menu Renomear/Apagar,
+// botoes Solo/Mudo arredondados, tipo, efeitos, volume/pan suaves e medidor fino.
 
 import { Api, Track } from "../../api.slint";
 import { Tema } from "../tema.slint";
@@ -52,28 +52,35 @@ export component CabecalhoFaixa inherits Rectangle {
 
     width: Tema.largura-cabecalho-faixa;
     height: Tema.altura-faixa;
-    background: root.selecionada ? Tema.cabecalho-selecionado : Tema.superficie;
+    background: root.selecionada ? Tema.cabecalho-selecionado : Tema.fundo-sidebar;
+    animate background { duration: Tema.anim-media; easing: ease-out; }
 
     // Popup de opcoes da faixa (Renomear e Apagar faixa)
     popup-faixa := PopupWindow {
-        x: 10px;
-        y: 22px;
-        width: 148px;
+        x: 16px;
+        y: 28px;
+        width: 164px;
 
         Rectangle {
-            border-radius: Tema.raio-sm;
-            background: Tema.superficie;
+            border-radius: Tema.raio-lg;
+            background: Tema.flutuante;
             border-width: 1px;
             border-color: Tema.borda-clara;
+            drop-shadow-blur: 24px;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-color: Tema.sombra;
 
             VerticalLayout {
-                padding: 4px;
+                padding: 6px;
                 spacing: 2px;
 
                 Rectangle {
-                    height: 26px;
-                    border-radius: 3px;
-                    background: t-ren.has-hover ? Tema.superficie-hover : transparent;
+                    height: 28px;
+                    border-radius: Tema.raio-sm;
+                    background: t-ren.pressed
+                        ? Tema.superficie-ativa
+                        : (t-ren.has-hover ? Tema.superficie-hover : transparent);
+                    animate background { duration: Tema.anim-rapida; easing: ease-out; }
                     accessible-role: button;
                     accessible-label: "Renomear faixa " + root.faixa.name;
 
@@ -97,9 +104,10 @@ export component CabecalhoFaixa inherits Rectangle {
                 }
 
                 Rectangle {
-                    height: 26px;
-                    border-radius: 3px;
+                    height: 28px;
+                    border-radius: Tema.raio-sm;
                     background: t-del.has-hover ? Tema.erro-fundo : transparent;
+                    animate background { duration: Tema.anim-rapida; easing: ease-out; }
                     accessible-role: button;
                     accessible-label: "Apagar faixa " + root.faixa.name;
 
@@ -134,42 +142,44 @@ export component CabecalhoFaixa inherits Rectangle {
         }
     }
 
-    // Tira de cor a esquerda
+    // Barra de cor da faixa como pilula de 4px a esquerda com respiro
     Rectangle {
-        x: 0px;
-        y: 0px;
-        width: 6px;
-        height: parent.height - 1px;
+        x: 6px;
+        y: 8px;
+        width: 4px;
+        height: parent.height - 16px;
+        border-radius: 2px;
         background: root.faixa.mute ? Tema.texto-desabilitado : root.faixa.color;
     }
 
-    // Conteudo central do cabecalho
+    // Conteudo central do cabecalho (3 linhas de 24px -> 5 + 24 + 3 + 24 + 3 + 24 + 5 = 88px)
     VerticalLayout {
-        x: 10px;
-        y: 3px;
-        width: parent.width - 26px;
-        height: parent.height - 7px;
+        x: 16px;
+        y: 5px;
+        width: parent.width - 33px;
+        height: parent.height - 10px;
         spacing: 3px;
 
-        // Linha 1: Placa de nome + botao menu da faixa
+        // Linha 1: Nome editavel + tipo da faixa + menu
         HorizontalLayout {
-            height: 19px;
-            spacing: 3px;
+            height: 24px;
+            spacing: 4px;
 
             placa := Rectangle {
                 horizontal-stretch: 1;
                 min-width: 0px;
-                border-radius: 2px;
+                border-radius: Tema.raio-sm;
                 background: root.editando-nome
-                    ? Tema.contador-fundo
-                    : (root.selecionada ? Tema.placa-nome-sel : Tema.placa-nome);
+                    ? Tema.superficie
+                    : (t-nome.has-hover ? Tema.superficie-sutil : transparent);
                 border-width: root.editando-nome ? 1px : 0px;
                 border-color: Tema.foco-borda;
+                animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
                 accessible-role: button;
                 accessible-label: "Faixa " + root.faixa.name + ". Duplo clique para renomear.";
 
-                TouchArea {
+                t-nome := TouchArea {
                     enabled: !root.editando-nome;
                     mouse-cursor: pointer;
                     clicked => {
@@ -183,14 +193,14 @@ export component CabecalhoFaixa inherits Rectangle {
                 }
 
                 if !root.editando-nome : Text {
-                    x: 5px;
+                    x: 4px;
                     y: 0px;
-                    width: parent.width - 10px;
+                    width: max(0px, parent.width - 8px);
                     height: parent.height;
                     text: root.faixa.name;
-                    color: Tema.texto-escuro;
-                    font-size: 11px;
-                    font-weight: Tema.peso-semibold;
+                    color: Tema.texto-primario;
+                    font-size: Tema.fonte-sm;
+                    font-weight: Tema.peso-medio;
                     vertical-alignment: center;
                     overflow: elide;
                 }
@@ -198,7 +208,7 @@ export component CabecalhoFaixa inherits Rectangle {
                 FocusScope {
                     x: 4px;
                     y: 0px;
-                    width: parent.width - 8px;
+                    width: max(0px, parent.width - 8px);
                     height: parent.height;
                     visible: root.editando-nome;
 
@@ -217,7 +227,7 @@ export component CabecalhoFaixa inherits Rectangle {
                         height: parent.height;
                         text <=> root.rascunho-nome;
                         color: Tema.texto-primario;
-                        font-size: 11px;
+                        font-size: Tema.fonte-sm;
                         vertical-alignment: center;
                         single-line: true;
                         selection-background-color: Tema.acento;
@@ -233,14 +243,29 @@ export component CabecalhoFaixa inherits Rectangle {
                 }
             }
 
+            // Tipo da faixa discreto
+            if !root.editando-nome : Text {
+                max-width: 76px;
+                text: root.faixa.kind-label;
+                color: Tema.texto-secundario;
+                font-size: Tema.fonte-xs;
+                font-weight: Tema.peso-regular;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
             // Botao de menu da faixa (Renomear / Apagar)
             btn-menu := Rectangle {
-                width: 18px;
-                height: 19px;
-                border-radius: 2px;
-                background: t-menu.has-hover ? Tema.superficie-ativa : Tema.superficie-hover;
-                border-width: foco-menu.has-focus ? 1px : 1px;
-                border-color: foco-menu.has-focus ? Tema.foco-borda : Tema.divisor;
+                width: 24px;
+                height: 24px;
+                border-radius: Tema.raio-sm;
+                background: t-menu.pressed
+                    ? Tema.superficie-ativa
+                    : (t-menu.has-hover ? Tema.superficie-hover : transparent);
+                border-width: foco-menu.has-focus ? 1px : 0px;
+                border-color: Tema.foco-borda;
+                animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
                 accessible-role: button;
                 accessible-label: "Opções da faixa " + root.faixa.name;
@@ -272,27 +297,31 @@ export component CabecalhoFaixa inherits Rectangle {
                     alignment: center;
                     VerticalLayout {
                         alignment: center;
-                        IconeSetaBaixo { cor: Tema.texto-primario; tamanho: 10px; }
+                        IconeSetaBaixo {
+                            cor: t-menu.has-hover ? Tema.texto-primario : Tema.texto-secundario;
+                            tamanho: 11px;
+                        }
                     }
                 }
             }
         }
 
-        // Linha 2: Solo, Mudo e Tipo da faixa
+        // Linha 2: Solo, Mudo e Resumo de efeitos
         HorizontalLayout {
-            height: 18px;
+            height: 24px;
             spacing: 4px;
 
             // Botao Solo
             Rectangle {
-                width: 38px;
-                height: 18px;
-                border-radius: 2px;
+                width: 40px;
+                height: 24px;
+                border-radius: Tema.raio-sm;
                 background: root.faixa.solo
                     ? Tema.solo-fundo
-                    : (t-solo.has-hover ? Tema.superficie-ativa : Tema.superficie-hover);
-                border-width: 1px;
-                border-color: foco-solo.has-focus ? Tema.foco-borda : Tema.divisor;
+                    : (t-solo.pressed ? Tema.superficie-ativa : (t-solo.has-hover ? Tema.superficie-hover : Tema.superficie-sutil));
+                border-width: foco-solo.has-focus ? 1px : 0px;
+                border-color: Tema.foco-borda;
+                animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
                 accessible-role: checkbox;
                 accessible-label: "Solo " + root.faixa.name;
@@ -320,9 +349,9 @@ export component CabecalhoFaixa inherits Rectangle {
 
                 Text {
                     text: "Solo";
-                    color: root.faixa.solo ? Tema.solo-texto : Tema.texto-primario;
-                    font-size: 10px;
-                    font-weight: Tema.peso-semibold;
+                    color: root.faixa.solo ? Tema.solo-texto : Tema.texto-secundario;
+                    font-size: Tema.fonte-xs;
+                    font-weight: Tema.peso-medio;
                     horizontal-alignment: center;
                     vertical-alignment: center;
                 }
@@ -330,14 +359,15 @@ export component CabecalhoFaixa inherits Rectangle {
 
             // Botao Mudo
             Rectangle {
-                width: 42px;
-                height: 18px;
-                border-radius: 2px;
+                width: 44px;
+                height: 24px;
+                border-radius: Tema.raio-sm;
                 background: root.faixa.mute
                     ? Tema.mudo-fundo
-                    : (t-mudo.has-hover ? Tema.superficie-ativa : Tema.superficie-hover);
-                border-width: 1px;
-                border-color: foco-mudo.has-focus ? Tema.foco-borda : Tema.divisor;
+                    : (t-mudo.pressed ? Tema.superficie-ativa : (t-mudo.has-hover ? Tema.superficie-hover : Tema.superficie-sutil));
+                border-width: foco-mudo.has-focus ? 1px : 0px;
+                border-color: Tema.foco-borda;
+                animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
                 accessible-role: checkbox;
                 accessible-label: "Mudo " + root.faixa.name;
@@ -365,40 +395,66 @@ export component CabecalhoFaixa inherits Rectangle {
 
                 Text {
                     text: "Mudo";
-                    color: root.faixa.mute ? Tema.mudo-texto : Tema.texto-primario;
-                    font-size: 10px;
-                    font-weight: Tema.peso-semibold;
+                    color: root.faixa.mute ? Tema.mudo-texto : Tema.texto-secundario;
+                    font-size: Tema.fonte-xs;
+                    font-weight: Tema.peso-medio;
                     horizontal-alignment: center;
                     vertical-alignment: center;
                 }
             }
 
-            // Tipo da faixa
-            Text {
+            // Resumo dos efeitos (clicar abre o primeiro efeito se houver)
+            Rectangle {
                 horizontal-stretch: 1;
                 min-width: 0px;
-                text: root.faixa.kind-label;
-                color: Tema.texto-secundario;
-                font-size: 10px;
-                horizontal-alignment: right;
-                vertical-alignment: center;
-                overflow: elide;
+                height: 24px;
+                border-radius: Tema.raio-sm;
+                background: (root.faixa.effects.length > 0 && t-fx.has-hover) ? Tema.superficie-hover : transparent;
+                animate background { duration: Tema.anim-rapida; easing: ease-out; }
+
+                t-fx := TouchArea {
+                    enabled: root.faixa.effects.length > 0;
+                    mouse-cursor: root.faixa.effects.length > 0 ? pointer : default;
+                    clicked => {
+                        root.selecionar();
+                        if (root.faixa.effects.length > 0) {
+                            root.abrir-efeito(root.faixa.id, root.faixa.effects[0].slot);
+                        }
+                    }
+                }
+
+                Text {
+                    x: 4px;
+                    width: max(0px, parent.width - 8px);
+                    height: parent.height;
+                    text: root.faixa.effects.length == 0
+                        ? (root.faixa.instrument != "" ? root.faixa.instrument : "Sem efeitos")
+                        : root.faixa.effects.length == 1
+                            ? root.faixa.effects[0].name
+                            : "\{root.faixa.effects[0].name} · +\{root.faixa.effects.length - 1}";
+                    color: root.faixa.effects.length > 0 ? Tema.texto-secundario : Tema.texto-apagado;
+                    font-size: Tema.fonte-xs;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
             }
         }
 
-        // Linha 3: Volume e Pan (arrastar horizontal para ajustar)
+        // Linha 3: Volume e Pan em campos suaves (arrastar horizontal para ajustar)
         HorizontalLayout {
-            height: 17px;
+            height: 24px;
             spacing: 4px;
 
             // Volume
             Rectangle {
                 horizontal-stretch: 1;
                 min-width: 0px;
-                border-radius: 2px;
-                background: t-vol.has-hover || root.arrastando-vol ? Tema.superficie-hover : Tema.slot-fundo;
-                border-width: 1px;
-                border-color: foco-vol.has-focus ? Tema.foco-borda : Tema.divisor;
+                border-radius: Tema.raio-sm;
+                background: t-vol.has-hover || root.arrastando-vol ? Tema.superficie-hover : Tema.superficie-sutil;
+                border-width: foco-vol.has-focus ? 1px : 0px;
+                border-color: Tema.foco-borda;
+                animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
                 accessible-role: slider;
                 accessible-label: "Volume de " + root.faixa.name;
@@ -447,12 +503,13 @@ export component CabecalhoFaixa inherits Rectangle {
                 }
 
                 Text {
-                    x: 4px;
-                    width: parent.width - 8px;
+                    x: 6px;
+                    width: max(0px, parent.width - 12px);
                     height: parent.height;
                     text: "Vol \{Tema.formatar-db(root.faixa.volume-db)}";
                     color: Tema.texto-primario;
-                    font-size: 10px;
+                    font-family: Tema.familia-numeros;
+                    font-size: Tema.fonte-xs;
                     vertical-alignment: center;
                     overflow: elide;
                 }
@@ -460,11 +517,12 @@ export component CabecalhoFaixa inherits Rectangle {
 
             // Pan
             Rectangle {
-                width: 72px;
-                border-radius: 2px;
-                background: t-pan.has-hover || root.arrastando-pan ? Tema.superficie-hover : Tema.slot-fundo;
-                border-width: 1px;
-                border-color: foco-pan.has-focus ? Tema.foco-borda : Tema.divisor;
+                width: 68px;
+                border-radius: Tema.raio-sm;
+                background: t-pan.has-hover || root.arrastando-pan ? Tema.superficie-hover : Tema.superficie-sutil;
+                border-width: foco-pan.has-focus ? 1px : 0px;
+                border-color: Tema.foco-borda;
+                animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
                 accessible-role: slider;
                 accessible-label: "Balanço esquerda e direita de " + root.faixa.name;
@@ -514,58 +572,26 @@ export component CabecalhoFaixa inherits Rectangle {
 
                 Text {
                     x: 4px;
-                    width: parent.width - 8px;
+                    width: max(0px, parent.width - 8px);
                     height: parent.height;
                     text: Tema.formatar-pan(root.faixa.pan);
                     color: Tema.texto-secundario;
-                    font-size: 10px;
+                    font-family: Tema.familia-numeros;
+                    font-size: Tema.fonte-xs;
                     horizontal-alignment: center;
                     vertical-alignment: center;
                     overflow: elide;
                 }
             }
         }
-
-        // Linha 4: Resumo dos efeitos (clicar abre o primeiro efeito se houver)
-        Rectangle {
-            height: 14px;
-            border-radius: 2px;
-            background: (root.faixa.effects.length > 0 && t-fx.has-hover) ? Tema.superficie-hover : transparent;
-
-            t-fx := TouchArea {
-                enabled: root.faixa.effects.length > 0;
-                mouse-cursor: root.faixa.effects.length > 0 ? pointer : default;
-                clicked => {
-                    root.selecionar();
-                    if (root.faixa.effects.length > 0) {
-                        root.abrir-efeito(root.faixa.id, root.faixa.effects[0].slot);
-                    }
-                }
-            }
-
-            Text {
-                x: 2px;
-                width: parent.width - 4px;
-                height: parent.height;
-                text: root.faixa.effects.length == 0
-                    ? (root.faixa.instrument != "" ? root.faixa.instrument : "Sem efeitos")
-                    : root.faixa.effects.length == 1
-                        ? root.faixa.effects[0].name
-                        : "\{root.faixa.effects[0].name} · +\{root.faixa.effects.length - 1}";
-                color: root.faixa.effects.length > 0 ? Tema.texto-secundario : Tema.texto-apagado;
-                font-size: 10px;
-                vertical-alignment: center;
-                overflow: elide;
-            }
-        }
     }
 
-    // Medidor vertical da faixa a direita
+    // Medidor vertical fino da faixa a direita
     MedidorVertical {
-        x: parent.width - 13px;
-        y: 3px;
-        width: 10px;
-        height: parent.height - 7px;
+        x: parent.width - 11px;
+        y: 8px;
+        width: 5px;
+        height: parent.height - 16px;
         nivel: root.nivel;
         dica-acessivel: "Nível de áudio de " + root.faixa.name;
     }
@@ -579,7 +605,7 @@ export component CabecalhoFaixa inherits Rectangle {
         background: Tema.divisor;
     }
 
-    // Divisor inferior
+    // Divisor inferior fino
     Rectangle {
         x: 0px;
         y: parent.height - 1px;

@@ -1,5 +1,5 @@
-// Linha do tempo de uma faixa: linhas de compasso, regiao de repeticao, trechos com titulo,
-// corpo, onda/notas em Path (viewbox 1000x100), edicao (mover, aparar, cortar) e menu do trecho.
+// Linha do tempo de uma faixa: grade sutil, regiao de repeticao, trechos arredondados com
+// corpo tingido, nome sobre o corpo, onda/notas em Path (1000x100), edicao e barrinha flutuante.
 
 import { Api, Track, Clip } from "../../api.slint";
 import { Tema } from "../tema.slint";
@@ -10,15 +10,16 @@ component BotaoMenuTrecho inherits Rectangle {
     in property <bool> perigo: false;
     callback clicked();
 
-    height: 18px;
-    border-radius: 2px;
+    height: 24px;
+    border-radius: Tema.raio-sm;
     background: touch.pressed
         ? (root.perigo ? Tema.erro-fundo : Tema.superficie-ativa)
         : touch.has-hover
             ? (root.perigo ? Tema.erro-fundo : Tema.superficie-hover)
-            : Tema.grupo-toolbar;
-    border-width: 1px;
-    border-color: foco.has-focus ? Tema.foco-borda : Tema.borda-clara;
+            : transparent;
+    border-width: foco.has-focus ? 1px : 0px;
+    border-color: Tema.foco-borda;
+    animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
     accessible-role: button;
     accessible-label: root.dica-acessivel;
@@ -40,15 +41,15 @@ component BotaoMenuTrecho inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: 5px;
-        padding-right: 5px;
+        padding-left: 8px;
+        padding-right: 8px;
         alignment: center;
 
         Text {
             text: root.texto;
             color: root.perigo ? Tema.erro-texto : Tema.texto-primario;
-            font-size: 10px;
-            font-weight: Tema.peso-semibold;
+            font-size: Tema.fonte-xs;
+            font-weight: Tema.peso-medio;
             vertical-alignment: center;
         }
     }
@@ -90,62 +91,46 @@ component TrechoItem inherits Rectangle {
     }
 
     x: root.clip-dados.start * root.px-por-segundo * 1px;
-    y: 2px;
-    width: max(8px, root.clip-dados.length * root.px-por-segundo * 1px);
-    border-radius: 2px;
+    y: 4px;
+    width: max(12px, root.clip-dados.length * root.px-por-segundo * 1px);
+    border-radius: root.width < 18px ? Tema.raio-sm : Tema.raio-md;
     background: Tema.cor-corpo-clip(root.cor-faixa, root.selecionado, root.mudo);
-    border-width: root.selecionado ? 1.5px : 1px;
-    border-color: root.selecionado ? Tema.acento : Tema.clip-contorno;
+    border-width: root.selecionado ? 2px : 0px;
+    border-color: Tema.acento;
     opacity: root.sendo-arrastado ? 0.35 : 1.0;
     clip: true;
 
     accessible-role: button;
     accessible-label: "Trecho " + root.clip-dados.name;
 
-    // Faixa de titulo no topo na cor da faixa
-    Rectangle {
+    // Onda de audio ou notas (Path em viewbox 1000x100)
+    if root.clip-dados.drawing != "" : Path {
         x: 0px;
-        y: 0px;
+        y: 22px;
         width: parent.width;
-        height: 16px;
-        background: Tema.cor-titulo-clip(root.cor-faixa, root.mudo);
-
-        Text {
-            x: 4px;
-            y: 0px;
-            width: max(0px, parent.width - 8px);
-            height: parent.height;
-            text: root.clip-dados.name;
-            color: root.mudo ? Tema.texto-secundario : Tema.texto-escuro;
-            font-size: 10px;
-            font-weight: Tema.peso-semibold;
-            vertical-alignment: center;
-            overflow: elide;
-        }
+        height: max(0px, parent.height - 26px);
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 1000;
+        viewbox-height: 100;
+        fill: Tema.cor-onda-clip(root.cor-faixa, root.mudo);
+        stroke: Tema.cor-onda-clip(root.cor-faixa, root.mudo);
+        stroke-width: root.clip-dados.is-notes ? 0px : 1px;
+        commands: root.clip-dados.drawing;
     }
 
-    // Corpo com onda de audio ou notas (Path em viewbox 1000x100 esticado)
-    Rectangle {
-        x: 0px;
-        y: 16px;
-        width: parent.width;
-        height: max(0px, parent.height - 16px);
-        clip: true;
-
-        if root.clip-dados.drawing != "" : Path {
-            x: 0px;
-            y: 2px;
-            width: parent.width;
-            height: max(0px, parent.height - 4px);
-            viewbox-x: 0;
-            viewbox-y: 0;
-            viewbox-width: 1000;
-            viewbox-height: 100;
-            fill: Tema.cor-onda-clip(root.mudo);
-            stroke: Tema.cor-onda-clip(root.mudo);
-            stroke-width: root.clip-dados.is-notes ? 0px : 1px;
-            commands: root.clip-dados.drawing;
-        }
+    // Nome do trecho por cima do corpo (oculto se muito estreito para nao vazar)
+    if root.width >= 28px : Text {
+        x: 8px;
+        y: 4px;
+        width: max(0px, parent.width - 16px);
+        height: 16px;
+        text: root.clip-dados.name;
+        color: Tema.cor-titulo-clip(root.cor-faixa, root.mudo);
+        font-size: Tema.fonte-xs;
+        font-weight: Tema.peso-medio;
+        vertical-alignment: center;
+        overflow: elide;
     }
 
     // Interacao principal do corpo: selecionar, mover (inclusive entre faixas) ou cortar
@@ -201,12 +186,13 @@ component TrechoItem inherits Rectangle {
     }
 
     // Alca esquerda para aparar inicio (so no modo Selecionar)
-    if !root.ferramenta-cortar && root.width >= 20px : Rectangle {
+    if !root.ferramenta-cortar && root.width >= 24px : Rectangle {
         x: 0px;
         y: 0px;
         width: 7px;
         height: parent.height;
-        background: t-esq.has-hover || root.aparando-esq ? #ffffff28 : transparent;
+        background: t-esq.has-hover || root.aparando-esq ? #ffffff24 : transparent;
+        animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
         t-esq := TouchArea {
             mouse-cursor: ew-resize;
@@ -247,12 +233,13 @@ component TrechoItem inherits Rectangle {
     }
 
     // Alca direita para aparar fim (so no modo Selecionar)
-    if !root.ferramenta-cortar && root.width >= 20px : Rectangle {
+    if !root.ferramenta-cortar && root.width >= 24px : Rectangle {
         x: parent.width - 7px;
         y: 0px;
         width: 7px;
         height: parent.height;
-        background: t-dir.has-hover || root.aparando-dir ? #ffffff28 : transparent;
+        background: t-dir.has-hover || root.aparando-dir ? #ffffff24 : transparent;
+        animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
         t-dir := TouchArea {
             mouse-cursor: ew-resize;
@@ -301,6 +288,7 @@ export component TrilhaFaixa inherits Rectangle {
     in property <int> passo-compasso: 1;
     in property <bool> ferramenta-cortar: false;
     in property <int> arrastando-clip-id: -1;
+    in property <length> borda-visivel: self.width; // ate onde a rolagem mostra a trilha
 
     callback focar-editor();
     callback iniciar-mover(int, int, float, float, string, color, string);
@@ -313,15 +301,16 @@ export component TrilhaFaixa inherits Rectangle {
 
     height: Tema.altura-faixa;
     background: root.selecionada ? Tema.playlist-alt : Tema.playlist-fundo;
+    animate background { duration: Tema.anim-media; easing: ease-out; }
 
-    // Linhas de compasso ao fundo
+    // Grade quase invisivel (linhas de compasso)
     for tempo[idx] in Api.bars : Rectangle {
         visible: mod(idx, root.passo-compasso) == 0;
         x: tempo * root.px-por-segundo * 1px;
         y: 0px;
         width: 1px;
         height: parent.height;
-        background: Tema.linha-compasso;
+        background: Tema.linha-grade;
     }
 
     // Regiao de repeticao sutil ao fundo
@@ -330,7 +319,7 @@ export component TrilhaFaixa inherits Rectangle {
         y: 0px;
         width: max(2px, (Api.loop-end - Api.loop-start) * root.px-por-segundo * 1px);
         height: parent.height;
-        background: Api.looping ? #4084c420 : #4084c410;
+        background: Api.looping ? #6ea8fe1c : #6ea8fe0d;
     }
 
     // Clique no fundo vazio da trilha: seleciona faixa, limpa trecho e posiciona cursor
@@ -346,9 +335,9 @@ export component TrilhaFaixa inherits Rectangle {
         }
     }
 
-    // Trechos da faixa
+    // Trechos da faixa (4px de respiro em cima e embaixo)
     for clip in root.faixa.clips : TrechoItem {
-        height: parent.height - 5px;
+        height: parent.height - 8px;
         clip-dados: clip;
         faixa-id: root.faixa.id;
         faixa-idx: root.faixa-idx;
@@ -374,49 +363,61 @@ export component TrilhaFaixa inherits Rectangle {
         cortar-em(cid, t) => { root.cortar-em(cid, t); }
     }
 
-    // Menu pequeno sobre o trecho selecionado (Dividir, Duplicar, Apagar)
-    for clip in root.faixa.clips : HorizontalLayout {
+    // Barrinha flutuante arredondada sobre o trecho selecionado (Dividir, Duplicar, Apagar)
+    for clip in root.faixa.clips : Rectangle {
         visible: clip.id == Api.selected-clip && root.arrastando-clip-id < 0;
-        x: max(4px, clip.start * root.px-por-segundo * 1px + 4px);
-        y: parent.height - 23px;
-        width: self.preferred-width;
-        height: 18px;
-        spacing: 3px;
+        x: max(6px, min(root.borda-visivel - self.width - 14px, clip.start * root.px-por-segundo * 1px + 6px));
+        y: parent.height - 40px;
+        width: menu-trecho.preferred-width;
+        height: 36px;
+        border-radius: Tema.raio-lg;
+        background: Tema.flutuante;
+        border-width: 1px;
+        border-color: Tema.borda-clara;
+        drop-shadow-blur: 24px;
+        drop-shadow-offset-y: 8px;
+        drop-shadow-color: Tema.sombra;
 
-        BotaoMenuTrecho {
-            texto: "Dividir";
-            dica-acessivel: "Dividir trecho " + clip.name;
-            clicked => {
-                root.focar-editor();
-                if (Api.position > clip.start + 0.05 && Api.position < clip.start + clip.length - 0.05) {
-                    Api.split-clip(clip.id, Api.position);
-                } else {
-                    Api.split-clip(clip.id, clip.start + clip.length * 0.5);
+        menu-trecho := HorizontalLayout {
+            padding: 6px;
+            spacing: 2px;
+            alignment: center;
+
+            BotaoMenuTrecho {
+                texto: "Dividir";
+                dica-acessivel: "Dividir trecho " + clip.name;
+                clicked => {
+                    root.focar-editor();
+                    if (Api.position > clip.start + 0.05 && Api.position < clip.start + clip.length - 0.05) {
+                        Api.split-clip(clip.id, Api.position);
+                    } else {
+                        Api.split-clip(clip.id, clip.start + clip.length * 0.5);
+                    }
                 }
             }
-        }
 
-        BotaoMenuTrecho {
-            texto: "Duplicar";
-            dica-acessivel: "Duplicar trecho " + clip.name;
-            clicked => {
-                root.focar-editor();
-                Api.duplicate-clip(clip.id);
+            BotaoMenuTrecho {
+                texto: "Duplicar";
+                dica-acessivel: "Duplicar trecho " + clip.name;
+                clicked => {
+                    root.focar-editor();
+                    Api.duplicate-clip(clip.id);
+                }
             }
-        }
 
-        BotaoMenuTrecho {
-            texto: "Apagar";
-            dica-acessivel: "Apagar trecho " + clip.name;
-            perigo: true;
-            clicked => {
-                root.focar-editor();
-                Api.delete-clip(clip.id);
+            BotaoMenuTrecho {
+                texto: "Apagar";
+                dica-acessivel: "Apagar trecho " + clip.name;
+                perigo: true;
+                clicked => {
+                    root.focar-editor();
+                    Api.delete-clip(clip.id);
+                }
             }
         }
     }
 
-    // Divisor inferior entre faixas
+    // Divisor inferior fino entre faixas
     Rectangle {
         x: 0px;
         y: parent.height - 1px;

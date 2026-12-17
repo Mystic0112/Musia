@@ -1,10 +1,10 @@
-// Sidebar direita do chat (~360px) com seletor de agente, anexos, lista com auto-scroll e composer multilinha.
+// Sidebar direita do chat (~360px) com seletor de agente, anexos, lista com auto-scroll e composer integrado.
 
 import { ScrollView } from "std-widgets.slint";
 import { Api, Author, MediaKind, Attachment, Message, Provider } from "../api.slint";
 import { Tema } from "tema.slint";
-import { BotaoAcao, BotaoIcone } from "controles.slint";
-import { IconeEnviar, IconeParar, IconeNovaConversa, IconeSetaBaixo } from "icones.slint";
+import { BotaoIcone } from "controles.slint";
+import { IconeEnviar, IconeParar, IconeNovaConversa, IconeSetaBaixo, IconeConfiguracoes } from "icones.slint";
 import { IconeClipe, IconeFechar, IconeOnda, IconeImagem, IconeVideo } from "formularios.slint";
 
 component BotaoSugestao inherits Rectangle {
@@ -12,16 +12,18 @@ component BotaoSugestao inherits Rectangle {
     in property <bool> enabled: true;
     callback clicked();
 
-    border-radius: Tema.raio-md;
+    border-radius: Tema.raio-lg;
     background: !root.enabled
         ? Tema.superficie-sutil
         : touch.pressed
             ? Tema.superficie-ativa
             : touch.has-hover
                 ? Tema.superficie-hover
-                : Tema.superficie;
+                : Tema.superficie-sutil;
     border-width: foco.has-focus ? 1px : 0px;
     border-color: Tema.foco-borda;
+
+    animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
     accessible-role: button;
     accessible-label: "Sugestão: \{root.texto}";
@@ -50,8 +52,8 @@ component BotaoSugestao inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: Tema.esp-sm;
-        padding-right: Tema.esp-sm;
+        padding-left: Tema.esp-md;
+        padding-right: Tema.esp-md;
         padding-top: 10px;
         padding-bottom: 10px;
 
@@ -60,6 +62,7 @@ component BotaoSugestao inherits Rectangle {
             color: root.enabled ? Tema.texto-primario : Tema.texto-desabilitado;
             font-size: Tema.fonte-sm;
             wrap: word-wrap;
+            horizontal-alignment: center;
             horizontal-stretch: 1;
             min-width: 0px;
         }
@@ -72,7 +75,7 @@ component BotaoMiniAcao inherits Rectangle {
     in property <bool> enabled: true;
     callback clicked();
 
-    height: 24px;
+    height: 26px;
     border-radius: Tema.raio-sm;
     background: !root.enabled
         ? Tema.superficie-sutil
@@ -81,8 +84,10 @@ component BotaoMiniAcao inherits Rectangle {
             : touch.has-hover
                 ? Tema.superficie-hover
                 : Tema.superficie-sutil;
-    border-width: 1px;
-    border-color: foco.has-focus ? Tema.foco-borda : Tema.divisor;
+    border-width: foco.has-focus ? 1px : 0px;
+    border-color: Tema.foco-borda;
+
+    animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
     accessible-role: button;
     accessible-label: root.dica-acessivel;
@@ -140,11 +145,9 @@ component CartaoAnexo inherits Rectangle {
             : (root.anexo.kind == MediaKind.audio ? "Áudio" : (root.anexo.kind == MediaKind.video ? "Vídeo" : "Imagem")));
 
     width: root.importavel ? 212px : 192px;
-    height: (root.importavel && root.anexo.kind == MediaKind.audio) ? 82px : 52px;
+    height: (root.importavel && root.anexo.kind == MediaKind.audio) ? 84px : 52px;
     border-radius: Tema.raio-md;
-    background: Tema.superficie;
-    border-width: 1px;
-    border-color: Tema.divisor;
+    background: root.removivel ? Tema.superficie-sutil : Tema.superficie;
 
     VerticalLayout {
         padding: 7px;
@@ -155,12 +158,12 @@ component CartaoAnexo inherits Rectangle {
             spacing: Tema.esp-xs;
             alignment: stretch;
 
-            // Miniatura para imagem/video ou icone de onda para audio
+            // Miniatura arredondada para imagem/video ou icone de onda para audio
             Rectangle {
                 width: 36px;
                 height: 36px;
                 border-radius: Tema.raio-sm;
-                background: Tema.superficie-sutil;
+                background: Tema.fundo-sidebar;
                 clip: true;
 
                 if (root.anexo.kind == MediaKind.image || root.anexo.kind == MediaKind.video) && root.anexo.thumb.width > 0 : Image {
@@ -265,9 +268,7 @@ component FaixaAnexos inherits VerticalLayout {
     callback remover(int);
     callback importar(int);
 
-    // Se houver 4 ou menos anexos e for no rascunho/mensagem, pode rolar na horizontal se exceder a largura;
-    // acima de 4 anexos, sempre rola na horizontal numa unica linha compacta.
-    property <length> altura-conteudo: root.importavel ? 84px : 54px;
+    property <length> altura-conteudo: root.importavel ? 86px : 54px;
 
     scroll-anexos := ScrollView {
         height: root.altura-conteudo + (root.anexos.length > 1 ? 10px : 0px);
@@ -295,10 +296,11 @@ component FaixaAnexos inherits VerticalLayout {
 
 component ItemMensagem inherits VerticalLayout {
     in property <Message> msg;
+    in property <length> largura-disponivel: 328px;
 
     spacing: 6px;
 
-    // Mensagem da pessoa
+    // Mensagem da pessoa (balao alinhado a direita, largura maxima 85%)
     if root.msg.author == Author.person : VerticalLayout {
         spacing: 6px;
 
@@ -312,34 +314,34 @@ component ItemMensagem inherits VerticalLayout {
         }
 
         if root.msg.text != "" : HorizontalLayout {
-            padding-left: Tema.esp-lg;
+            padding-left: max(Tema.esp-lg, root.largura-disponivel * 0.15);
             alignment: end;
 
             Rectangle {
                 border-radius: Tema.raio-lg;
-                background: Tema.superficie;
+                background: Tema.superficie-ativa;
 
                 HorizontalLayout {
                     padding-left: Tema.esp-sm;
                     padding-right: Tema.esp-sm;
-                    padding-top: 9px;
-                    padding-bottom: 9px;
+                    padding-top: 10px;
+                    padding-bottom: 10px;
 
                     Text {
                         text: root.msg.text;
                         color: Tema.texto-primario;
                         font-size: Tema.fonte-md;
                         wrap: word-wrap;
-                        max-width: 264px;
+                        max-width: max(80px, root.largura-disponivel * 0.85 - Tema.esp-sm * 2);
                     }
                 }
             }
         }
     }
 
-    // Mensagem do agente
+    // Mensagem do agente (sem balao, texto corrido com respiro)
     if root.msg.author == Author.agent : VerticalLayout {
-        spacing: 6px;
+        spacing: Tema.esp-xs;
 
         if root.msg.attachments.length > 0 : FaixaAnexos {
             anexos: root.msg.attachments;
@@ -349,9 +351,9 @@ component ItemMensagem inherits VerticalLayout {
         }
 
         if root.msg.text != "" : HorizontalLayout {
-            padding-right: Tema.esp-md;
-            padding-top: 2px;
-            padding-bottom: 2px;
+            padding-right: Tema.esp-sm;
+            padding-top: 4px;
+            padding-bottom: 4px;
 
             Text {
                 text: root.msg.text;
@@ -364,7 +366,7 @@ component ItemMensagem inherits VerticalLayout {
         }
     }
 
-    // Mensagem de ferramenta (uma linha pequena e apagada)
+    // Acao de ferramenta (discreta com icone pequeno)
     if root.msg.author == Author.tool : HorizontalLayout {
         padding-top: 2px;
         padding-bottom: 2px;
@@ -373,11 +375,9 @@ component ItemMensagem inherits VerticalLayout {
 
         VerticalLayout {
             alignment: center;
-            Rectangle {
-                width: 4px;
-                height: 4px;
-                border-radius: 2px;
-                background: Tema.texto-apagado;
+            IconeConfiguracoes {
+                cor: Tema.texto-apagado;
+                tamanho: 12px;
             }
         }
 
@@ -391,27 +391,18 @@ component ItemMensagem inherits VerticalLayout {
         }
     }
 
-    // Mensagem de erro (claramente erro)
+    // Mensagem de erro (fundo erro-fundo arredondado)
     if root.msg.author == Author.error : HorizontalLayout {
         Rectangle {
             horizontal-stretch: 1;
-            border-radius: Tema.raio-md;
+            border-radius: Tema.raio-lg;
             background: Tema.erro-fundo;
-            clip: true;
-
-            Rectangle {
-                x: 0px;
-                y: 0px;
-                width: 3px;
-                height: parent.height;
-                background: Tema.erro-texto;
-            }
 
             HorizontalLayout {
                 padding-left: Tema.esp-sm;
                 padding-right: Tema.esp-sm;
-                padding-top: 9px;
-                padding-bottom: 9px;
+                padding-top: 10px;
+                padding-bottom: 10px;
 
                 Text {
                     text: root.msg.text;
@@ -492,22 +483,27 @@ export component SidebarChat inherits Rectangle {
     }
 
     width: Tema.largura-sidebar-chat;
+    border-radius: Tema.raio-xl;
     background: Tema.fundo-sidebar;
+    clip: true;
 
-    // Popup do seletor de agente (com nome, Assinatura/API e erro se houver)
+    // Menu flutuante do seletor de agente
     popup-agentes := PopupWindow {
-        x: Tema.esp-md;
-        y: 54px;
-        width: 264px;
+        x: Tema.esp-sm;
+        y: 52px;
+        width: 268px;
 
         Rectangle {
-            border-radius: Tema.raio-md;
-            background: Tema.superficie;
+            border-radius: Tema.raio-lg;
+            background: Tema.flutuante;
             border-width: 1px;
-            border-color: Tema.divisor;
+            border-color: Tema.borda-clara;
+            drop-shadow-blur: 24px;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-color: Tema.sombra;
 
             VerticalLayout {
-                padding: Tema.esp-xxs;
+                padding: 6px;
                 spacing: 2px;
 
                 for prov[idx] in Api.providers : HorizontalLayout {
@@ -518,7 +514,13 @@ export component SidebarChat inherits Rectangle {
                         border-radius: Tema.raio-sm;
                         background: item-touch.pressed
                             ? Tema.superficie-ativa
-                            : (item-touch.has-hover || idx == Api.agent-index ? Tema.superficie-hover : transparent);
+                            : idx == Api.agent-index
+                                ? Tema.modo-ativo
+                                : item-touch.has-hover
+                                    ? Tema.superficie-hover
+                                    : transparent;
+
+                        animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
                         accessible-role: list-item;
                         accessible-label: prov.status-is-error && prov.status != ""
@@ -537,8 +539,8 @@ export component SidebarChat inherits Rectangle {
                         VerticalLayout {
                             padding-left: Tema.esp-sm;
                             padding-right: Tema.esp-sm;
-                            padding-top: 7px;
-                            padding-bottom: 7px;
+                            padding-top: 8px;
+                            padding-bottom: 8px;
                             spacing: 2px;
 
                             HorizontalLayout {
@@ -547,9 +549,9 @@ export component SidebarChat inherits Rectangle {
 
                                 Text {
                                     text: prov.name;
-                                    color: idx == Api.agent-index ? Tema.texto-primario : Tema.texto-secundario;
+                                    color: idx == Api.agent-index ? Tema.modo-ativo-texto : Tema.texto-secundario;
                                     font-size: Tema.fonte-sm;
-                                    font-weight: idx == Api.agent-index ? Tema.peso-semibold : Tema.peso-regular;
+                                    font-weight: idx == Api.agent-index ? Tema.peso-medio : Tema.peso-regular;
                                     vertical-alignment: center;
                                     overflow: elide;
                                     horizontal-stretch: 1;
@@ -581,25 +583,25 @@ export component SidebarChat inherits Rectangle {
     VerticalLayout {
         spacing: 0px;
 
-        // Topo do chat: seletor de agente discreto + botao nova conversa
+        // Cabecalho leve com o agente, forma de uso e botao nova conversa
         Rectangle {
-            height: 60px;
-            background: Tema.fundo-sidebar;
+            height: 56px;
+            background: transparent;
 
             HorizontalLayout {
-                padding-left: Tema.esp-md;
+                padding-left: Tema.esp-sm;
                 padding-right: Tema.esp-sm;
                 spacing: Tema.esp-xs;
                 alignment: stretch;
 
-                // Seletor de agente discreto
+                // Seletor de agente
                 VerticalLayout {
                     horizontal-stretch: 1;
                     min-width: 0px;
                     alignment: center;
 
                     seletor := Rectangle {
-                        height: root.erro-agente-atual ? 42px : 32px;
+                        height: root.erro-agente-atual ? 42px : 34px;
                         border-radius: Tema.raio-md;
                         background: seletor-touch.pressed
                             ? Tema.superficie-ativa
@@ -608,6 +610,8 @@ export component SidebarChat inherits Rectangle {
                                 : transparent;
                         border-width: seletor-foco.has-focus ? 1px : 0px;
                         border-color: Tema.foco-borda;
+
+                        animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
                         accessible-role: combobox;
                         accessible-label: root.erro-agente-atual
@@ -699,22 +703,14 @@ export component SidebarChat inherits Rectangle {
                     }
                 }
             }
-
-            Rectangle {
-                x: 0px;
-                y: parent.height - 1px;
-                width: parent.width;
-                height: 1px;
-                background: Tema.divisor;
-            }
         }
 
         // Area central do chat: estado vazio ou lista de mensagens
         Rectangle {
             vertical-stretch: 1;
-            background: Tema.fundo-sidebar;
+            background: transparent;
 
-            // Estado vazio do chat
+            // Estado vazio centralizado com sugestoes suaves
             if Api.messages.length == 0 : VerticalLayout {
                 alignment: center;
                 padding-left: Tema.esp-lg;
@@ -725,6 +721,7 @@ export component SidebarChat inherits Rectangle {
                     text: "Descreva o som, o clima ou o que você quer mudar na música.";
                     color: Tema.texto-secundario;
                     font-size: Tema.fonte-md;
+                    horizontal-alignment: center;
                     wrap: word-wrap;
                 }
 
@@ -754,11 +751,12 @@ export component SidebarChat inherits Rectangle {
                 lista-msgs := VerticalLayout {
                     width: chat-scroll.visible-width;
                     padding: Tema.esp-md;
-                    spacing: Tema.esp-sm;
+                    spacing: Tema.esp-md;
                     alignment: start;
 
                     for msg in Api.messages : ItemMensagem {
                         msg: msg;
+                        largura-disponivel: max(120px, chat-scroll.visible-width - Tema.esp-md * 2);
                     }
 
                     if Api.thinking : HorizontalLayout {
@@ -773,149 +771,155 @@ export component SidebarChat inherits Rectangle {
             }
         }
 
-        // Area do rascunho: anexos acima do texto + campo multilinha + rodape
+        // Area do rascunho: um unico bloco arredondado contendo anexos, texto, clipe e Enviar redondo
         Rectangle {
             height: area-rascunho.preferred-height;
-            background: Tema.fundo-sidebar;
-
-            Rectangle {
-                x: 0px;
-                y: 0px;
-                width: parent.width;
-                height: 1px;
-                background: Tema.divisor;
-            }
+            background: transparent;
 
             area-rascunho := VerticalLayout {
-                padding: Tema.esp-sm;
-                spacing: Tema.esp-xs;
+                padding-left: Tema.esp-sm;
+                padding-right: Tema.esp-sm;
+                padding-top: Tema.esp-xs;
+                padding-bottom: Tema.esp-sm;
 
-                // Anexos do rascunho acima do texto
-                if Api.attachments.length > 0 : VerticalLayout {
-                    spacing: 4px;
-
-                    FaixaAnexos {
-                        anexos: Api.attachments;
-                        removivel: true;
-                        importavel: false;
-                        remover(id) => { Api.remove-attachment(id); }
-                    }
-
-                    if root.preparando-anexos : Text {
-                        text: "Preparando arquivo para enviar...";
-                        color: Tema.texto-apagado;
-                        font-size: Tema.fonte-xs;
-                        overflow: elide;
-                    }
-                }
-
-                // Area de entrada multilinha
-                caixa-texto := Rectangle {
-                    height: 84px;
-                    border-radius: Tema.raio-md;
+                bloco-composer := Rectangle {
+                    border-radius: Tema.raio-lg;
                     background: Tema.superficie;
-                    border-width: entrada-texto.has-focus ? 1px : 0px;
-                    border-color: Tema.foco-borda;
+                    border-width: 1px;
+                    border-color: entrada-texto.has-focus ? Tema.foco-borda : Tema.borda-grupo;
 
-                    FocusScope {
-                        capture-key-pressed(event) => {
-                            if (event.text == Key.Return && !event.modifiers.shift) {
-                                root.enviar-rascunho();
-                                return accept;
-                            }
-                            return reject;
-                        }
-
-                        TouchArea {
-                            clicked => { entrada-texto.focus(); }
-                        }
-
-                        Flickable {
-                            x: Tema.esp-sm;
-                            y: 10px;
-                            width: parent.width - Tema.esp-sm * 2;
-                            height: parent.height - 20px;
-                            content-width: self.width;
-                            content-height: max(self.height, entrada-texto.preferred-height);
-
-                            entrada-texto := TextInput {
-                                x: 0px;
-                                y: 0px;
-                                width: parent.content-width;
-                                height: parent.content-height;
-                                text <=> root.rascunho;
-                                single-line: false;
-                                wrap: word-wrap;
-                                color: Tema.texto-primario;
-                                font-size: Tema.fonte-md;
-                                selection-background-color: Tema.superficie-ativa;
-                                selection-foreground-color: Tema.texto-primario;
-                                accessible-label: "Mensagem para o assistente";
-                            }
-                        }
-
-                        if root.rascunho == "" : Text {
-                            x: Tema.esp-sm;
-                            y: 10px;
-                            width: parent.width - Tema.esp-sm * 2;
-                            text: "Escreva o que quer mudar na música...";
-                            color: Tema.texto-apagado;
-                            font-size: Tema.fonte-md;
-                            wrap: word-wrap;
-                        }
-                    }
-                }
-
-                // Rodape do composer: botao anexar + dica discreta + botao Enviar ou Parar
-                HorizontalLayout {
-                    spacing: Tema.esp-xs;
-                    alignment: stretch;
+                    animate border-color { duration: Tema.anim-rapida; easing: ease-out; }
 
                     VerticalLayout {
-                        alignment: center;
-                        btn-anexar := BotaoIcone {
-                            dica-acessivel: "Anexar arquivo";
-                            tamanho: 34px;
-                            clicked => { Api.attach(); }
-                            IconeClipe { cor: btn-anexar.cor-icone; }
-                        }
-                    }
+                        padding: 10px;
+                        spacing: Tema.esp-xs;
 
-                    Text {
-                        text: "Enter envia · Shift+Enter quebra";
-                        color: Tema.texto-apagado;
-                        font-size: Tema.fonte-xs;
-                        vertical-alignment: center;
-                        overflow: elide;
-                        horizontal-stretch: 1;
-                        min-width: 0px;
-                    }
+                        // Anexos do rascunho acima do texto
+                        if Api.attachments.length > 0 : VerticalLayout {
+                            spacing: 4px;
 
-                    if !Api.thinking : BotaoAcao {
-                        texto: "Enviar";
-                        dica-acessivel: root.preparando-anexos ? "Aguardando preparo do anexo" : "Enviar mensagem";
-                        primario: true;
-                        enabled: root.pode-enviar;
-                        clicked => { root.enviar-rascunho(); }
+                            FaixaAnexos {
+                                anexos: Api.attachments;
+                                removivel: true;
+                                importavel: false;
+                                remover(id) => { Api.remove-attachment(id); }
+                            }
 
-                        VerticalLayout {
-                            alignment: center;
-                            IconeEnviar {
-                                cor: root.pode-enviar ? Tema.texto-sobre-acento : Tema.texto-desabilitado;
+                            if root.preparando-anexos : Text {
+                                text: "Preparando arquivo para enviar...";
+                                color: Tema.texto-apagado;
+                                font-size: Tema.fonte-xs;
+                                overflow: elide;
                             }
                         }
-                    }
 
-                    if Api.thinking : BotaoAcao {
-                        texto: "Parar";
-                        dica-acessivel: "Parar resposta do agente";
-                        primario: false;
-                        enabled: true;
-                        clicked => { Api.stop-agent(); }
+                        // Area de entrada multilinha
+                        Rectangle {
+                            height: 68px;
+                            background: transparent;
 
-                        VerticalLayout {
-                            alignment: center;
-                            IconeParar { cor: Tema.texto-primario; }
+                            FocusScope {
+                                capture-key-pressed(event) => {
+                                    if (event.text == Key.Return && !event.modifiers.shift) {
+                                        root.enviar-rascunho();
+                                        return accept;
+                                    }
+                                    return reject;
+                                }
+
+                                TouchArea {
+                                    clicked => { entrada-texto.focus(); }
+                                }
+
+                                Flickable {
+                                    x: 2px;
+                                    y: 2px;
+                                    width: max(0px, parent.width - 4px);
+                                    height: max(0px, parent.height - 4px);
+                                    content-width: self.width;
+                                    content-height: max(self.height, entrada-texto.preferred-height);
+
+                                    entrada-texto := TextInput {
+                                        x: 0px;
+                                        y: 0px;
+                                        width: parent.content-width;
+                                        height: parent.content-height;
+                                        text <=> root.rascunho;
+                                        single-line: false;
+                                        wrap: word-wrap;
+                                        color: Tema.texto-primario;
+                                        font-size: Tema.fonte-md;
+                                        selection-background-color: Tema.superficie-ativa;
+                                        selection-foreground-color: Tema.texto-primario;
+                                        accessible-label: "Mensagem para o assistente";
+                                    }
+                                }
+
+                                if root.rascunho == "" : Text {
+                                    x: 2px;
+                                    y: 2px;
+                                    width: max(0px, parent.width - 4px);
+                                    text: "Escreva o que quer mudar na música...";
+                                    color: Tema.texto-apagado;
+                                    font-size: Tema.fonte-md;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+
+                        // Rodape interno: clipe + dica discreta + botao Enviar redondo ou Parar
+                        HorizontalLayout {
+                            spacing: Tema.esp-xs;
+                            alignment: stretch;
+
+                            VerticalLayout {
+                                alignment: center;
+                                btn-anexar := BotaoIcone {
+                                    dica-acessivel: "Anexar arquivo";
+                                    tamanho: 32px;
+                                    clicked => { Api.attach(); }
+                                    IconeClipe { cor: btn-anexar.cor-icone; }
+                                }
+                            }
+
+                            Text {
+                                text: "Enter envia";
+                                color: Tema.texto-apagado;
+                                font-size: Tema.fonte-xs;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                horizontal-stretch: 1;
+                                min-width: 0px;
+                            }
+
+                            if !Api.thinking : VerticalLayout {
+                                alignment: center;
+                                btn-enviar := BotaoIcone {
+                                    dica-acessivel: "Enviar";
+                                    primario: true;
+                                    tamanho: 34px;
+                                    enabled: root.pode-enviar;
+                                    clicked => { root.enviar-rascunho(); }
+
+                                    IconeEnviar {
+                                        cor: btn-enviar.cor-icone;
+                                    }
+                                }
+                            }
+
+                            if Api.thinking : VerticalLayout {
+                                alignment: center;
+                                btn-parar := BotaoIcone {
+                                    dica-acessivel: "Parar resposta do agente";
+                                    tamanho: 34px;
+                                    border-radius: 17px;
+                                    clicked => { Api.stop-agent(); }
+
+                                    IconeParar {
+                                        cor: Tema.texto-primario;
+                                    }
+                                }
+                            }
                         }
                     }
                 }

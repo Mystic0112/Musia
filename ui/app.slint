@@ -13,6 +13,7 @@ export { Api }
 export component AppWindow inherits Window {
     title: Api.dirty ? "\{Api.song-name} * — Musia" : "\{Api.song-name} — Musia";
     background: Tema.fundo-base;
+    default-font-family: Tema.familia-texto;
     min-width: 1024px;
     min-height: 640px;
     preferred-width: 1360px;
@@ -80,37 +81,28 @@ export component AppWindow inherits Window {
         }
 
         HorizontalLayout {
-            spacing: 0px;
+            padding: Tema.vao-paineis;
+            spacing: Tema.vao-paineis;
 
             SidebarAcoes {}
-
-            Rectangle {
-                width: 1px;
-                background: Tema.divisor;
-            }
 
             // Area a direita da sidebar: editor + chat, com TelaConfiguracoes por cima quando aberta
             Rectangle {
                 horizontal-stretch: 1;
                 min-width: 0px;
-                background: Tema.fundo-base;
+                background: transparent;
 
                 HorizontalLayout {
                     x: 0px;
                     y: 0px;
                     width: parent.width;
                     height: parent.height;
-                    spacing: 0px;
+                    spacing: Tema.vao-paineis;
 
                     editor := EditorMusica {
                         horizontal-stretch: 1;
                         min-width: 0px;
                         focar-editor => { foco-raiz.focus(); }
-                    }
-
-                    Rectangle {
-                        width: 1px;
-                        background: Tema.divisor;
                     }
 
                     chat := SidebarChat {}

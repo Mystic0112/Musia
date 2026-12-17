@@ -1,4 +1,4 @@
-// Icones minimalistas desenhados em Path (viewbox 24x24).
+// Icones minimalistas desenhados em Path (viewbox 24x24, traco uniforme de 1.6px).
 
 import { Tema } from "tema.slint";
 
@@ -16,7 +16,9 @@ export component IconeNovo inherits Rectangle {
         viewbox-width: 24;
         viewbox-height: 24;
         stroke: root.cor;
-        stroke-width: 1.7px;
+        stroke-width: 1.6px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
         commands: "M 14 3 H 6 C 4.9 3 4 3.9 4 5 V 19 C 4 20.1 4.9 21 6 21 H 18 C 19.1 21 20 20.1 20 19 V 9 Z M 14 3 V 9 H 20 M 12 12 V 18 M 9 15 H 15";
     }
 }
@@ -35,7 +37,9 @@ export component IconeAbrir inherits Rectangle {
         viewbox-width: 24;
         viewbox-height: 24;
         stroke: root.cor;
-        stroke-width: 1.7px;
+        stroke-width: 1.6px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
         commands: "M 3 7 C 3 5.9 3.9 5 5 5 H 9.5 L 11.5 7.5 H 19 C 20.1 7.5 21 8.4 21 9.5 V 18 C 21 19.1 20.1 20 19 20 H 5 C 3.9 20 3 19.1 3 18 Z";
     }
 }
@@ -54,7 +58,9 @@ export component IconeSalvar inherits Rectangle {
         viewbox-width: 24;
         viewbox-height: 24;
         stroke: root.cor;
-        stroke-width: 1.7px;
+        stroke-width: 1.6px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
         commands: "M 5 4 H 17 L 20 7 V 19 C 20 19.6 19.6 20 19 20 H 5 C 4.4 20 4 19.6 4 19 V 5 C 4 4.4 4.4 4 5 4 Z M 8 4 V 9 H 15 V 4 M 8 20 V 14 H 16 V 20";
     }
 }
@@ -73,7 +79,9 @@ export component IconeImportar inherits Rectangle {
         viewbox-width: 24;
         viewbox-height: 24;
         stroke: root.cor;
-        stroke-width: 1.7px;
+        stroke-width: 1.6px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
         commands: "M 12 4 V 15 M 8 11 L 12 15 L 16 11 M 4 16 V 19 C 4 19.6 4.4 20 5 20 H 19 C 19.6 20 20 19.6 20 19 V 16";
     }
 }
@@ -92,7 +100,9 @@ export component IconeExportar inherits Rectangle {
         viewbox-width: 24;
         viewbox-height: 24;
         stroke: root.cor;
-        stroke-width: 1.7px;
+        stroke-width: 1.6px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
         commands: "M 12 15 V 4 M 8 8 L 12 4 L 16 8 M 4 16 V 19 C 4 19.6 4.4 20 5 20 H 19 C 19.6 20 20 19.6 20 19 V 16";
     }
 }
@@ -111,7 +121,9 @@ export component IconeDesfazer inherits Rectangle {
         viewbox-width: 24;
         viewbox-height: 24;
         stroke: root.cor;
-        stroke-width: 1.7px;
+        stroke-width: 1.6px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
         commands: "M 9 7 L 4 11 L 9 15 M 5 11 H 15 C 18 11 20 13 20 16 C 20 18 18.5 19.5 16.5 19.5 H 14";
     }
 }
@@ -130,7 +142,9 @@ export component IconeRefazer inherits Rectangle {
         viewbox-width: 24;
         viewbox-height: 24;
         stroke: root.cor;
-        stroke-width: 1.7px;
+        stroke-width: 1.6px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
         commands: "M 15 7 L 20 11 L 15 15 M 19 11 H 9 C 6 11 4 13 4 16 C 4 18 5.5 19.5 7.5 19.5 H 10";
     }
 }
@@ -191,7 +205,7 @@ export component IconeVoltarInicio inherits Rectangle {
 
 export component IconeEnviar inherits Rectangle {
     in property <color> cor: Tema.texto-sobre-acento;
-    in property <length> tamanho: 15px;
+    in property <length> tamanho: 16px;
     width: tamanho;
     height: tamanho;
 
@@ -203,7 +217,9 @@ export component IconeEnviar inherits Rectangle {
         viewbox-width: 24;
         viewbox-height: 24;
         stroke: root.cor;
-        stroke-width: 2px;
+        stroke-width: 1.6px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
         commands: "M 12 19 V 5 M 6 11 L 12 5 L 18 11";
     }
 }
@@ -222,13 +238,13 @@ export component IconeParar inherits Rectangle {
         viewbox-width: 24;
         viewbox-height: 24;
         fill: root.cor;
-        commands: "M 6 6 H 18 V 18 H 6 Z";
+        commands: "M 7 7 H 17 V 17 H 7 Z";
     }
 }
 
 export component IconeNovaConversa inherits Rectangle {
     in property <color> cor: Tema.texto-secundario;
-    in property <length> tamanho: 15px;
+    in property <length> tamanho: 16px;
     width: tamanho;
     height: tamanho;
 
@@ -240,7 +256,9 @@ export component IconeNovaConversa inherits Rectangle {
         viewbox-width: 24;
         viewbox-height: 24;
         stroke: root.cor;
-        stroke-width: 1.8px;
+        stroke-width: 1.6px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
         commands: "M 12 5 V 19 M 5 12 H 19";
     }
 }
@@ -259,7 +277,9 @@ export component IconeSetaBaixo inherits Rectangle {
         viewbox-width: 24;
         viewbox-height: 24;
         stroke: root.cor;
-        stroke-width: 2px;
+        stroke-width: 1.6px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
         commands: "M 6 9 L 12 15 L 18 9";
     }
 }
@@ -278,7 +298,9 @@ export component IconeConfiguracoes inherits Rectangle {
         viewbox-width: 24;
         viewbox-height: 24;
         stroke: root.cor;
-        stroke-width: 1.8px;
+        stroke-width: 1.6px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
         commands: "M 12 8 A 4 4 0 1 0 12 16 A 4 4 0 1 0 12 8 M 12 3 V 5.5 M 12 18.5 V 21 M 3 12 H 5.5 M 18.5 12 H 21 M 5.6 5.6 L 7.4 7.4 M 16.6 16.6 L 18.4 18.4 M 18.4 5.6 L 16.6 7.4 M 7.4 16.6 L 5.6 18.4";
     }
 }

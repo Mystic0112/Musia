@@ -16,25 +16,27 @@ import {
 
 export component SidebarAcoes inherits Rectangle {
     width: Tema.largura-sidebar-acoes;
+    border-radius: Tema.raio-xl;
     background: Tema.fundo-sidebar;
+    clip: true;
 
     VerticalLayout {
         padding-top: Tema.esp-lg;
-        padding-bottom: Tema.esp-md;
+        padding-bottom: Tema.esp-sm;
         padding-left: Tema.esp-xs;
         padding-right: Tema.esp-xs;
         spacing: Tema.esp-xxs;
 
-        // Identidade discreta
+        // Identidade com presenca e respiro
         HorizontalLayout {
             padding-left: Tema.esp-sm;
             padding-right: Tema.esp-sm;
-            padding-bottom: Tema.esp-md;
+            padding-bottom: Tema.esp-lg;
 
             Text {
                 text: "Musia";
                 color: Tema.texto-primario;
-                font-size: Tema.fonte-lg;
+                font-size: 18px;
                 font-weight: Tema.peso-semibold;
                 overflow: elide;
             }
@@ -101,11 +103,6 @@ export component SidebarAcoes inherits Rectangle {
         }
 
         Rectangle { vertical-stretch: 1; }
-
-        Rectangle {
-            height: 1px;
-            background: Tema.divisor;
-        }
 
         btn-config := BotaoSidebar {
             rotulo: "Configurações";

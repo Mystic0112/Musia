@@ -13,7 +13,7 @@ export component BotaoSidebar inherits Rectangle {
         ? Tema.texto-desabilitado
         : (touch.has-hover || foco.has-focus ? Tema.texto-primario : Tema.texto-secundario);
 
-    height: 36px;
+    height: 38px;
     border-radius: Tema.raio-md;
     background: !root.enabled
         ? transparent
@@ -24,6 +24,8 @@ export component BotaoSidebar inherits Rectangle {
                 : transparent;
     border-width: foco.has-focus ? 1px : 0px;
     border-color: Tema.foco-borda;
+
+    animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
     accessible-role: button;
     accessible-label: root.dica-acessivel;
@@ -59,9 +61,14 @@ export component BotaoSidebar inherits Rectangle {
         spacing: Tema.esp-sm;
         alignment: start;
 
-        VerticalLayout {
+        HorizontalLayout {
+            width: 18px;
             alignment: center;
-            @children
+
+            VerticalLayout {
+                alignment: center;
+                @children
+            }
         }
 
         Text {
@@ -103,6 +110,8 @@ export component BotaoAcao inherits Rectangle {
             : (touch.pressed ? Tema.superficie-ativa : (touch.has-hover ? Tema.superficie-hover : Tema.superficie));
     border-width: foco.has-focus ? 1px : 0px;
     border-color: Tema.foco-borda;
+
+    animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
     accessible-role: button;
     accessible-label: root.dica-acessivel;
@@ -177,6 +186,8 @@ export component BotaoIcone inherits Rectangle {
     border-width: foco.has-focus ? 1px : 0px;
     border-color: Tema.foco-borda;
 
+    animate background { duration: Tema.anim-rapida; easing: ease-out; }
+
     accessible-role: button;
     accessible-label: root.dica-acessivel;
     accessible-enabled: root.enabled;
@@ -218,18 +229,20 @@ export component BotaoToggle inherits Rectangle {
     in property <string> texto;
     in property <string> dica-acessivel;
     in property <bool> ativo: false;
-    in property <color> cor-ativo-fundo: Tema.superficie-ativa;
-    in property <color> cor-ativo-texto: Tema.texto-primario;
+    in property <color> cor-ativo-fundo: Tema.modo-ativo;
+    in property <color> cor-ativo-texto: Tema.modo-ativo-texto;
     callback toggled();
 
     width: 42px;
-    height: 22px;
+    height: 24px;
     border-radius: Tema.raio-sm;
     background: root.ativo
         ? root.cor-ativo-fundo
         : (touch.pressed ? Tema.superficie-ativa : (touch.has-hover ? Tema.superficie-hover : Tema.superficie));
     border-width: foco.has-focus ? 1px : 0px;
     border-color: Tema.foco-borda;
+
+    animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
     accessible-role: checkbox;
     accessible-label: root.dica-acessivel;
@@ -259,7 +272,7 @@ export component BotaoToggle inherits Rectangle {
         text: root.texto;
         color: root.ativo ? root.cor-ativo-texto : Tema.texto-secundario;
         font-size: Tema.fonte-xs;
-        font-weight: Tema.peso-semibold;
+        font-weight: root.ativo ? Tema.peso-semibold : Tema.peso-medio;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
@@ -272,8 +285,9 @@ export component ControleVolume inherits Rectangle {
     callback alterado(float);
 
     property <float> fracao: max(0.0, min(1.0, (root.valor-db + 60.0) / 72.0));
+    property <bool> destacado: touch.has-hover || touch.pressed || foco.has-focus;
 
-    height: 20px;
+    height: 24px;
     border-radius: Tema.raio-sm;
     border-width: foco.has-focus ? 1px : 0px;
     border-color: Tema.foco-borda;
@@ -299,12 +313,12 @@ export component ControleVolume inherits Rectangle {
     }
 
     trilho := Rectangle {
-        x: 4px;
+        x: 6px;
         y: (parent.height - 4px) / 2;
-        width: max(0px, parent.width - 8px);
+        width: max(0px, parent.width - 12px);
         height: 4px;
         border-radius: 2px;
-        background: Tema.divisor;
+        background: Tema.superficie-hover;
 
         Rectangle {
             x: 0px;
@@ -314,18 +328,21 @@ export component ControleVolume inherits Rectangle {
             border-radius: 2px;
             background: root.apagado
                 ? Tema.texto-desabilitado
-                : (touch.has-hover || touch.pressed ? Tema.texto-primario : Tema.texto-secundario);
+                : (root.destacado ? Tema.acento : Tema.texto-secundario);
+
+            animate background { duration: Tema.anim-rapida; easing: ease-out; }
         }
     }
 
     Rectangle {
-        x: 4px + max(0px, parent.width - 8px) * root.fracao - 5px;
-        y: (parent.height - 10px) / 2;
-        width: 10px;
-        height: 10px;
-        border-radius: 5px;
+        width: root.destacado ? 12px : 8px;
+        height: root.destacado ? 12px : 8px;
+        x: 6px + max(0px, parent.width - 12px) * root.fracao - self.width / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: self.width / 2;
         background: root.apagado ? Tema.texto-desabilitado : Tema.texto-primario;
-        visible: touch.has-hover || touch.pressed || foco.has-focus;
+
+        animate width, height { duration: Tema.anim-rapida; easing: ease-out; }
     }
 
     touch := TouchArea {
@@ -333,13 +350,13 @@ export component ControleVolume inherits Rectangle {
         pointer-event(event) => {
             if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
                 if (trilho.width > 0px) {
-                    root.alterado(-60.0 + max(0.0, min(1.0, (self.mouse-x - 4px) / trilho.width)) * 72.0);
+                    root.alterado(-60.0 + max(0.0, min(1.0, (self.mouse-x - 6px) / trilho.width)) * 72.0);
                 }
             }
         }
         moved => {
             if (self.pressed && trilho.width > 0px) {
-                root.alterado(-60.0 + max(0.0, min(1.0, (self.mouse-x - 4px) / trilho.width)) * 72.0);
+                root.alterado(-60.0 + max(0.0, min(1.0, (self.mouse-x - 6px) / trilho.width)) * 72.0);
             }
         }
     }
@@ -350,28 +367,30 @@ export component BotaoBarra inherits Rectangle {
     in property <string> dica-acessivel: texto;
     in property <bool> ativo: false;
     in property <bool> enabled: true;
-    in property <color> cor-ativo: Tema.acento;
-    in property <color> cor-ativo-texto: Tema.texto-sobre-acento;
+    in property <color> cor-ativo: Tema.modo-ativo;
+    in property <color> cor-ativo-texto: Tema.modo-ativo-texto;
     in property <length> largura: 0px;
-    in property <length> altura: 26px;
+    in property <length> altura: 28px;
     callback clicked();
 
     out property <color> cor-conteudo: !root.enabled
         ? Tema.texto-desabilitado
         : root.ativo
             ? root.cor-ativo-texto
-            : (touch.has-hover || foco.has-focus ? Tema.texto-primario : Tema.texto-primario);
+            : (touch.has-hover || foco.has-focus ? Tema.texto-primario : Tema.texto-secundario);
 
     min-width: root.largura;
     height: root.altura;
     border-radius: Tema.raio-sm;
     background: !root.enabled
-        ? Tema.superficie-sutil
+        ? transparent
         : root.ativo
             ? root.cor-ativo
-            : (touch.pressed ? Tema.superficie-ativa : (touch.has-hover ? Tema.superficie-hover : Tema.superficie));
-    border-width: foco.has-focus ? 1px : 1px;
-    border-color: foco.has-focus ? Tema.foco-borda : Tema.divisor;
+            : (touch.pressed ? Tema.superficie-ativa : (touch.has-hover ? Tema.superficie-hover : transparent));
+    border-width: foco.has-focus ? 1px : 0px;
+    border-color: Tema.foco-borda;
+
+    animate background { duration: Tema.anim-rapida; easing: ease-out; }
 
     accessible-role: button;
     accessible-label: root.dica-acessivel;
@@ -415,7 +434,7 @@ export component BotaoBarra inherits Rectangle {
             text: root.texto;
             color: root.cor-conteudo;
             font-size: Tema.fonte-xs;
-            font-weight: Tema.peso-semibold;
+            font-weight: Tema.peso-medio;
             vertical-alignment: center;
             overflow: elide;
         }
